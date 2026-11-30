@@ -113,7 +113,7 @@ internal sealed class RouteV1ToV2Migrator : JsonObjectMigratorBase
                                   AutoRecommendGear    = legacyStep.DutyOptions.AutoRecommendGear,
                                   RunTimes             = legacyStep.DutyOptions.RunTimes,
                                   ContentEntryType     = legacyStep.DutyOptions.ContentEntryType,
-                                  ContentsFinderOption = legacyStep.DutyOptions.ContentsFinderOption.Clone()
+                                  ContentsFinderOption = legacyStep.DutyOptions.ContentsFinderOption
                               }
         };
 

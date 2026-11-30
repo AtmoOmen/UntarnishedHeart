@@ -1,5 +1,6 @@
 using Dalamud.Configuration;
 using OmenTools.Interop.Game.Helpers;
+using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.Common;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.Preset;
@@ -17,7 +18,7 @@ public class PluginConfig : IPluginConfiguration
     public bool                 AutoRecommendGear    { get; set; }
     public int                  RunTimes             { get; set; } = -1;
     public List<Preset>         Presets              { get; set; } = [];
-    public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderHelper.DefaultOption;
+    public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderOption.Get();
     public ContentEntryType     ContentEntryType     { get; set; } = ContentEntryType.Normal;
 
     // 运行路线相关配置

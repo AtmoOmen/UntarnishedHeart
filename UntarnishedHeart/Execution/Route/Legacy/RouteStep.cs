@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using OmenTools.Interop.Game.Helpers;
+using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.Preset;
 using UntarnishedHeart.Execution.Route.Legacy.Enums;
@@ -150,7 +151,7 @@ public class RouteStep : IEquatable<RouteStep>
                 AutoRecommendGear    = source.DutyOptions.AutoRecommendGear,
                 RunTimes             = source.DutyOptions.RunTimes,
                 ContentEntryType     = source.DutyOptions.ContentEntryType,
-                ContentsFinderOption = source.DutyOptions.ContentsFinderOption.Clone()
+                ContentsFinderOption = source.DutyOptions.ContentsFinderOption
             },
             AfterPresetAction    = source.AfterPresetAction,
             AfterPresetJumpIndex = source.AfterPresetJumpIndex,
@@ -220,7 +221,7 @@ public class DutyOptions : IEquatable<DutyOptions>
     /// <summary>
     ///     副本查找选项
     /// </summary>
-    public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderHelper.DefaultOption.Clone();
+    public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderOption.Get();
 
     internal PresetExecutorRunOptions ToRunOptions() =>
         new(RunTimes, LeaderMode, AutoRecommendGear, ContentEntryType, ContentsFinderOption);

@@ -43,7 +43,7 @@ internal static class DutyOptionsEditor
             PluginConfig.Instance().AutoRecommendGear    = dutyOptions.AutoRecommendGear;
             PluginConfig.Instance().RunTimes             = dutyOptions.RunTimes;
             PluginConfig.Instance().ContentEntryType     = dutyOptions.ContentEntryType;
-            PluginConfig.Instance().ContentsFinderOption = dutyOptions.ContentsFinderOption.Clone();
+            PluginConfig.Instance().ContentsFinderOption = dutyOptions.ContentsFinderOption;
             PluginConfig.Instance().Save();
         }
     }
@@ -57,7 +57,7 @@ internal static class DutyOptionsEditor
             AutoRecommendGear    = config.AutoRecommendGear,
             RunTimes             = config.RunTimes,
             ContentEntryType     = config.ContentEntryType,
-            ContentsFinderOption = config.ContentsFinderOption.Clone()
+            ContentsFinderOption = config.ContentsFinderOption
         };
     }
 

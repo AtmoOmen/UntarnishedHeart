@@ -1,40 +1,31 @@
 using OmenTools.Interop.Game.Helpers;
+using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.Common;
 using UntarnishedHeart.Execution.Enums;
 
 namespace UntarnishedHeart.Execution.Preset;
 
 internal sealed class PresetExecutorRunOptions
+(
+    int                         maxRound,
+    bool                        leaderMode,
+    bool                        autoRecommendGear,
+    ContentEntryType            contentEntryType,
+    ContentsFinderOption        contentsFinderOption,
+    ExecuteActionRuntimeCursor? startCursor = null
+)
 {
-    public PresetExecutorRunOptions
-    (
-        int                         maxRound,
-        bool                        leaderMode,
-        bool                        autoRecommendGear,
-        ContentEntryType            contentEntryType,
-        ContentsFinderOption        contentsFinderOption,
-        ExecuteActionRuntimeCursor? startCursor = null
-    )
-    {
-        MaxRound             = maxRound;
-        LeaderMode           = leaderMode;
-        AutoRecommendGear    = autoRecommendGear;
-        ContentEntryType     = contentEntryType;
-        ContentsFinderOption = contentsFinderOption.Clone();
-        StartCursor = startCursor == null ?
-                          null :
-                          new(startCursor.StepIndex, startCursor.ActionIndex);
-    }
+    public int MaxRound { get; } = maxRound;
 
-    public int MaxRound { get; }
+    public bool LeaderMode { get; } = leaderMode;
 
-    public bool LeaderMode { get; }
+    public bool AutoRecommendGear { get; } = autoRecommendGear;
 
-    public bool AutoRecommendGear { get; }
+    public ContentEntryType ContentEntryType { get; } = contentEntryType;
 
-    public ContentEntryType ContentEntryType { get; }
+    public ContentsFinderOption ContentsFinderOption { get; } = contentsFinderOption;
 
-    public ContentsFinderOption ContentsFinderOption { get; }
-
-    public ExecuteActionRuntimeCursor? StartCursor { get; }
+    public ExecuteActionRuntimeCursor? StartCursor { get; } = startCursor == null ?
+                                                                  null :
+                                                                  new(startCursor.StepIndex, startCursor.ActionIndex);
 }

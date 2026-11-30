@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using OmenTools.Interop.Game.Helpers;
+using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.Preset;
 
@@ -21,7 +22,7 @@ public sealed class DutyOptions : IEquatable<DutyOptions>
     public ContentEntryType ContentEntryType { get; set; } = ContentEntryType.Normal;
 
     [JsonProperty("ContentsFinderOption")]
-    public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderHelper.DefaultOption.Clone();
+    public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderOption.Get();
 
     internal PresetExecutorRunOptions ToRunOptions() =>
         new(RunTimes, LeaderMode, AutoRecommendGear, ContentEntryType, ContentsFinderOption);
@@ -58,6 +59,6 @@ public sealed class DutyOptions : IEquatable<DutyOptions>
             AutoRecommendGear    = source.AutoRecommendGear,
             RunTimes             = source.RunTimes,
             ContentEntryType     = source.ContentEntryType,
-            ContentsFinderOption = source.ContentsFinderOption.Clone()
+            ContentsFinderOption = source.ContentsFinderOption
         };
 }

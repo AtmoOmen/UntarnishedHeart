@@ -136,10 +136,10 @@ internal sealed class MovementController : IDisposable
         try
         {
             var timeout = DateTime.Now.AddSeconds(10);
-            while (!vnavmeshIPC.GetIsNavReady() && DateTime.Now < timeout)
+            while (!vnavmeshIPC.IsNavReady && DateTime.Now < timeout)
                 await Task.Delay(100, cancellationToken);
 
-            if (!vnavmeshIPC.GetIsNavReady())
+            if (!vnavmeshIPC.IsNavReady)
             {
                 NotifyHelper.Instance().ChatError("vnavmesh 未准备就绪");
                 return;
@@ -165,7 +165,7 @@ internal sealed class MovementController : IDisposable
                 if (distance <= 2f)
                     break;
 
-                if (!vnavmeshIPC.GetIsPathfindRunning() && !vnavmeshIPC.GetIsNavPathfindInProgress())
+                if (!vnavmeshIPC.IsPathfindRunning && !vnavmeshIPC.IsNavPathfindInProgress)
                 {
                     await Task.Delay(500, cancellationToken);
                     distance = Vector3.Distance(localPlayer.Position, position);
