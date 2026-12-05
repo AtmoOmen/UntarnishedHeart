@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Helpers;
@@ -6,16 +6,16 @@ using UntarnishedHeart.Execution.Preset.Helpers;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("InteractTarget", ExecuteActionKind.InteractTarget)]
 public sealed class InteractTargetAction : ExecuteActionBase
 {
-    [JsonProperty("Selector")]
+    [JsonPropertyName("Selector")]
     public TargetSelector Selector { get; set; } = new();
 
-    [JsonProperty("OpenObjectInteraction")]
+    [JsonPropertyName("OpenObjectInteraction")]
     public bool OpenObjectInteraction { get; set; }
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.InteractTarget;
 
     public override void Draw

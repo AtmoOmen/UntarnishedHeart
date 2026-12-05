@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.ImGuiOm.Widgets.Combos;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
@@ -6,21 +6,21 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("SwitchClassJob", ExecuteActionKind.SwitchClassJob)]
 public sealed class SwitchClassJobAction : ExecuteActionBase
 {
     private readonly string jobComboID = $"SwitchClassJob_{Guid.NewGuid():N}";
 
-    [JsonProperty("Mode")]
+    [JsonPropertyName("Mode")]
     public SwitchClassJobMode Mode { get; set; } = SwitchClassJobMode.ByClassJob;
 
-    [JsonProperty("JobId")]
+    [JsonPropertyName("JobId")]
     public uint JobID { get; set; }
 
-    [JsonProperty("GearsetId")]
+    [JsonPropertyName("GearsetId")]
     public int GearsetID { get; set; }
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.SwitchClassJob;
 
     public override void Draw

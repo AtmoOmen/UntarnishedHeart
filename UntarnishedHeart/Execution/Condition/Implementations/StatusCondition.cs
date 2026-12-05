@@ -1,5 +1,5 @@
 using Lumina.Excel.Sheets;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Interop.Game.Lumina;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
@@ -7,19 +7,19 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("Status", ConditionDetectType.Status)]
 public sealed class StatusCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.Status;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public PresenceComparisonType ComparisonType { get; set; } = PresenceComparisonType.Has;
 
-    [JsonProperty("TargetType")]
+    [JsonPropertyName("TargetType")]
     public ConditionTargetType TargetType { get; set; } = ConditionTargetType.Target;
 
-    [JsonProperty("StatusId")]
+    [JsonPropertyName("StatusId")]
     public uint StatusID { get; set; }
 
     public override bool Evaluate

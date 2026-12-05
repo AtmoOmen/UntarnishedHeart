@@ -1,5 +1,5 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Condition;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.ExecuteAction;
@@ -13,34 +13,32 @@ namespace UntarnishedHeart.Execution.Route.Configuration.Migrators;
 
 internal sealed class RouteV1ToV2Migrator : JsonObjectMigratorBase
 {
-    private static readonly JsonSerializer Serializer = JsonSerializer.CreateDefault();
-
     public override int FromVersion => 1;
 
     public override int ToVersion => 2;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = new JObject
+        var migrated = new JsonObject
         {
             ["Version"] = 2,
-            ["Name"]    = PresetStepJsonConverter.ReadString(jsonObject["Name"]),
-            ["Remark"]  = PresetStepJsonConverter.ReadString(jsonObject["Remark"], PresetStepJsonConverter.ReadString(jsonObject["Note"]))
+            ["Name"]    = JsonNodeHelper.ReadString(jsonObject["Name"]),
+            ["Remark"]  = JsonNodeHelper.ReadString(jsonObject["Remark"], JsonNodeHelper.ReadString(jsonObject["Note"]))
         };
 
-        var migratedSteps = new JArray();
+        var migratedSteps = new JsonArray();
 
-        if (jsonObject["Steps"] is JArray steps)
+        if (jsonObject["Steps"] is JsonArray steps)
         {
             for (var index = 0; index < steps.Count; index++)
             {
-                if (steps[index] is not JObject stepObject)
+                if (steps[index] is not JsonObject stepObject)
                     continue;
 
-                migratedSteps.Add(JObject.FromObject(MigrateStep(stepObject, index), Serializer));
+                migratedSteps.Add(JsonSerializer.SerializeToNode(MigrateStep(stepObject, index), PluginJsonOptions.Compact));
             }
         }
 
@@ -50,11 +48,11 @@ internal sealed class RouteV1ToV2Migrator : JsonObjectMigratorBase
 
     private static PresetStep MigrateStep
     (
-        JObject stepObject,
-        int     stepIndex
+        JsonObject stepObject,
+        int        stepIndex
     )
     {
-        var legacyStep = stepObject.ToObject<RouteStep>(Serializer) ?? new RouteStep();
+        var legacyStep = stepObject.Deserialize<RouteStep>(PluginJsonOptions.Compact) ?? new RouteStep();
         var step = new PresetStep
         {
             Name   = legacyStep.Name,
@@ -105,16 +103,14 @@ internal sealed class RouteV1ToV2Migrator : JsonObjectMigratorBase
         var action = new ExecutePresetAction
         {
             PresetName = legacyStep.PresetName,
-            DutyOptions = legacyStep.DutyOptions == null ?
-                              new DutyOptions() :
-                              new DutyOptions
-                              {
-                                  LeaderMode           = legacyStep.DutyOptions.LeaderMode,
-                                  AutoRecommendGear    = legacyStep.DutyOptions.AutoRecommendGear,
-                                  RunTimes             = legacyStep.DutyOptions.RunTimes,
-                                  ContentEntryType     = legacyStep.DutyOptions.ContentEntryType,
-                                  ContentsFinderOption = legacyStep.DutyOptions.ContentsFinderOption
-                              }
+            DutyOptions = new DutyOptions
+            {
+                LeaderMode           = legacyStep.DutyOptions.LeaderMode,
+                AutoRecommendGear    = legacyStep.DutyOptions.AutoRecommendGear,
+                RunTimes             = legacyStep.DutyOptions.RunTimes,
+                ContentEntryType     = legacyStep.DutyOptions.ContentEntryType,
+                ContentsFinderOption = legacyStep.DutyOptions.ContentsFinderOption
+            }
         };
 
         action.ResetMetadata();
@@ -135,8 +131,7 @@ internal sealed class RouteV1ToV2Migrator : JsonObjectMigratorBase
             RouteStepActionType.GoToPreviousStep => stepIndex > 0 ?
                                                         InitializeAction(new JumpToStepAction { StepIndex = stepIndex - 1 }) :
                                                         InitializeAction(new JumpToStepAction { StepIndex = stepIndex }),
-            RouteStepActionType.GoToNextStep => null,
-            _                                => null
+            _ => null
         };
 
     private static ConditionCollection CreateConditionCollection

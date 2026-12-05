@@ -1,16 +1,16 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("TextCommand", ExecuteActionKind.TextCommand)]
 public sealed class TextCommandAction : ExecuteActionBase
 {
-    [JsonProperty("Commands")]
+    [JsonPropertyName("Commands")]
     public string Commands { get; set; } = string.Empty;
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.TextCommand;
 
     public override void Draw

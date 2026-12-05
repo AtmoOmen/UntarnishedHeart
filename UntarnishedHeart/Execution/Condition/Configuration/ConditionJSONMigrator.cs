@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Condition.Configuration.Migrators;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -30,7 +30,7 @@ internal sealed class ConditionJSONMigrator : VersionedJsonMigratorBase<Conditio
 
     protected override int ResolveMissingVersion
     (
-        JObject jsonObject
+        JsonObject jsonObject
     ) =>
         jsonObject["TypeId"] is not null ? CurrentVersion
         : jsonObject["Kind"] is null     ? LegacyVersion

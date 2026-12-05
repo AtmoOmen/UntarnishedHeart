@@ -1,5 +1,5 @@
 using System.Numerics;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
@@ -8,16 +8,16 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("MoveToPosition", ExecuteActionKind.MoveToPosition)]
 public sealed class MoveToPositionAction : ExecuteActionBase
 {
-    [JsonProperty("Position")]
+    [JsonPropertyName("Position")]
     public Vector3 Position { get; set; }
 
-    [JsonProperty("MoveType")]
+    [JsonPropertyName("MoveType")]
     public MoveType MoveType { get; set; } = MoveType.传送;
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.MoveToPosition;
 
     public override void Draw

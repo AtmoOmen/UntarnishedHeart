@@ -1,5 +1,5 @@
-using Newtonsoft.Json;
-using OmenTools.Interop.Game.Helpers;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.Preset;
@@ -10,6 +10,7 @@ namespace UntarnishedHeart.Execution.Route.Legacy;
 /// <summary>
 ///     路线步骤
 /// </summary>
+[SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
 public class RouteStep : IEquatable<RouteStep>
 {
     /// <summary>
@@ -67,7 +68,7 @@ public class RouteStep : IEquatable<RouteStep>
     /// <summary>
     ///     额外ID（用于成就数和物品数条件）
     /// </summary>
-    [JsonProperty("ExtraId")]
+    [JsonPropertyName("ExtraId")]
     public int ExtraID { get; set; }
 
     /// <summary>
@@ -196,6 +197,7 @@ public class RouteStep : IEquatable<RouteStep>
 /// <summary>
 ///     副本选项配置
 /// </summary>
+[SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
 public class DutyOptions : IEquatable<DutyOptions>
 {
     /// <summary>

@@ -1,23 +1,23 @@
-using Newtonsoft.Json;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 
 namespace UntarnishedHeart.Execution.ExecuteAction;
 
-[JsonObject(MemberSerialization.OptIn)]
-[JsonConverter(typeof(ExecuteActionJSONConverter))]
 public abstract class ExecuteActionBase : IEquatable<ExecuteActionBase>
 {
-    [JsonProperty("Name")]
+    [JsonPropertyName("Name")]
     public string Name { get; set; } = string.Empty;
 
-    [JsonProperty("Remark")]
+    [JsonPropertyName("Remark")]
     public string Remark { get; set; } = string.Empty;
 
-    [JsonProperty("Condition")]
+    [JsonPropertyName("Condition")]
     public ConditionCollection Condition { get; set; } = new();
 
+    [JsonIgnore]
     public abstract ExecuteActionKind Kind { get; }
 
     public abstract void Draw
@@ -60,6 +60,7 @@ public abstract class ExecuteActionBase : IEquatable<ExecuteActionBase>
         object? obj
     ) => Equals(obj as ExecuteActionBase);
 
+    [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
     public override int GetHashCode() => HashCode.Combine((int)Kind, Name, Remark, GetCoreHashCode(), Condition);
 
     protected abstract int GetCoreHashCode();

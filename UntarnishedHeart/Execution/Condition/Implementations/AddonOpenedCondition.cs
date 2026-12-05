@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Interop.Game.Helpers;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
@@ -6,19 +6,19 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("AddonOpened", ConditionDetectType.AddonOpened)]
 public sealed class AddonOpenedCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.AddonOpened;
 
-    [JsonProperty("AddonName")]
+    [JsonPropertyName("AddonName")]
     public string AddonName { get; set; } = string.Empty;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public PresenceComparisonType ComparisonType { get; set; } = PresenceComparisonType.Has;
 
-    [JsonProperty("RequireAddonReady")]
+    [JsonPropertyName("RequireAddonReady")]
     public bool RequireAddonReady { get; set; }
 
     public override unsafe bool Evaluate

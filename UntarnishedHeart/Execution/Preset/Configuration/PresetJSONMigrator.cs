@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Preset.Configuration.Migrators;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -28,6 +28,6 @@ internal sealed class PresetJSONMigrator : VersionedJsonMigratorBase<Preset>
 
     protected override int ResolveMissingVersion
     (
-        JObject jsonObject
+        JsonObject jsonObject
     ) => LegacyVersion;
 }

@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Condition.Configuration.Migrators;
@@ -9,15 +9,17 @@ internal sealed class ConditionV4ToV5Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 5;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = (JObject)jsonObject.DeepClone();
+        var migrated = (JsonObject)jsonObject.DeepClone();
         var kind     = ConditionJSONConverter.ReadConditionKind(migrated["Kind"]);
+
         migrated["TypeId"] = ConditionJsonTypeRegistry.Instance.GetTypeID(kind);
         migrated.Remove("Kind");
+
         return migrated;
     }
 }

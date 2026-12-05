@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -10,21 +10,21 @@ internal sealed class PresetStepV5ToV6Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 6;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = (JObject)jsonObject.DeepClone();
-        var actions  = new JArray();
+        var migrated = (JsonObject)jsonObject.DeepClone();
+        var actions  = new JsonArray();
 
-        if (migrated["Actions"] is JArray sourceActions)
+        if (migrated["Actions"] is JsonArray sourceActions)
         {
             for (var actionIndex = 0; actionIndex < sourceActions.Count; actionIndex++)
             {
-                if (sourceActions[actionIndex] is not JObject actionObject)
+                if (sourceActions[actionIndex] is not JsonObject actionObject)
                 {
-                    actions.Add(sourceActions[actionIndex].DeepClone());
+                    actions.Add(sourceActions[actionIndex]?.DeepClone());
                     continue;
                 }
 
@@ -37,17 +37,17 @@ internal sealed class PresetStepV5ToV6Migrator : JsonObjectMigratorBase
         return migrated;
     }
 
-    private static JObject MigrateAction
+    private static JsonObject MigrateAction
     (
-        JObject actionObject,
-        int     actionIndex
+        JsonObject actionObject,
+        int        actionIndex
     )
     {
         var kind = ReadKind(actionObject);
         if (kind is null)
-            return actionObject;
+            return (JsonObject)actionObject.DeepClone();
 
-        var migrated = (JObject)actionObject.DeepClone();
+        var migrated = (JsonObject)actionObject.DeepClone();
 
         if (string.Equals(kind, "RestartCurrentStep", StringComparison.Ordinal))
         {
@@ -60,7 +60,7 @@ internal sealed class PresetStepV5ToV6Migrator : JsonObjectMigratorBase
             migrated["ActionIndex"] = actionIndex;
         }
         else
-            return actionObject;
+            return (JsonObject)actionObject.DeepClone();
 
         migrated.Remove("Kind");
         migrated["Version"] = ExecuteActionJSONMigrator.CurrentJSONVersion;
@@ -69,13 +69,16 @@ internal sealed class PresetStepV5ToV6Migrator : JsonObjectMigratorBase
 
     private static string? ReadKind
     (
-        JObject actionObject
+        JsonObject actionObject
     )
     {
-        var typeID = actionObject["TypeId"]?.Value<string>();
+        var typeID = JsonNodeHelper.ReadString(actionObject["TypeId"]);
         if (!string.IsNullOrWhiteSpace(typeID))
             return typeID;
 
-        return actionObject["Kind"]?.Value<string>();
+        var kind = JsonNodeHelper.ReadString(actionObject["Kind"]);
+        return string.IsNullOrWhiteSpace(kind) ?
+                   null :
+                   kind;
     }
 }

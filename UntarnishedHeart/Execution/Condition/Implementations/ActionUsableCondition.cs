@@ -1,5 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.Game;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.Condition.Helpers;
@@ -8,16 +8,16 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("ActionUsable", ConditionDetectType.ActionUsable)]
 public sealed class ActionUsableCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.ActionUsable;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public PresenceComparisonType ComparisonType { get; set; } = PresenceComparisonType.Has;
 
-    [JsonProperty("Action")]
+    [JsonPropertyName("Action")]
     public ActionReference Action { get; set; } = new();
 
     public override unsafe bool Evaluate

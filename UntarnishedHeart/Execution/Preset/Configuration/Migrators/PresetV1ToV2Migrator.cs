@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Preset.Configuration.Migrators;
@@ -9,8 +9,8 @@ internal sealed class PresetV1ToV2Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 2;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
-    ) => (JObject)jsonObject.DeepClone();
+        JsonObject jsonObject
+    ) => (JsonObject)jsonObject.DeepClone();
 }

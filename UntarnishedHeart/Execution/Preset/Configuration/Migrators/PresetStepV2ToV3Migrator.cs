@@ -1,6 +1,5 @@
+using System.Text.Json.Nodes;
 using Dalamud.Game.ClientState.Conditions;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Execution.Preset.Enums;
@@ -54,18 +53,18 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 3;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var name         = PresetStepJsonConverter.ReadString(jsonObject["Note"]);
+        var name         = JsonNodeHelper.ReadString(jsonObject["Note"]);
         var remark       = string.Empty;
-        var enterActions = new JArray();
-        var bodyActions  = new JArray();
-        var exitActions  = new JArray();
+        var enterActions = new JsonArray();
+        var bodyActions  = new JsonArray();
+        var exitActions  = new JsonArray();
 
-        if (PresetStepJsonConverter.ReadBool(jsonObject["StopInCombat"], true))
+        if (JsonNodeHelper.ReadBool(jsonObject["StopInCombat"], true))
         {
             enterActions.Add
             (
@@ -74,7 +73,7 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
                     CreateSingleCondition
                     (
                         "GameCondition",
-                        new JObject
+                        new JsonObject
                         {
                             ["Flag"]           = nameof(ConditionFlag.InCombat),
                             ["ComparisonType"] = nameof(PresenceComparisonType.NotHas)
@@ -84,10 +83,10 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
             );
         }
 
-        if (PresetStepJsonConverter.ReadBool(jsonObject["StopWhenBusy"]))
+        if (JsonNodeHelper.ReadBool(jsonObject["StopWhenBusy"]))
             enterActions.Add(CreateWaitGateAction(CreateBusyConditionCollection()));
 
-        if (PresetStepJsonConverter.ReadBool(jsonObject["StopWhenAnyAlive"]))
+        if (JsonNodeHelper.ReadBool(jsonObject["StopWhenAnyAlive"]))
         {
             enterActions.Add
             (
@@ -96,7 +95,7 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
                     CreateSingleCondition
                     (
                         nameof(ConditionDetectType.PartyAllDead),
-                        new JObject
+                        new JsonObject
                         {
                             ["ComparisonType"] = nameof(PresenceComparisonType.Has)
                         }
@@ -107,18 +106,18 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
 
         var position = jsonObject["Position"];
 
-        if (position is { Type: JTokenType.Object, HasValues: true } && position.ToString(Formatting.None) != "{\"X\":0.0,\"Y\":0.0,\"Z\":0.0}")
+        if (position is JsonObject { Count: > 0 } positionObject && !IsZeroPosition(positionObject))
         {
             bodyActions.Add
             (
                 CreateAction
                 (
                     ExecuteActionKind.MoveToPosition,
-                    new JObject
+                    new JsonObject
                     {
                         ["Position"]       = position.DeepClone(),
-                        ["MoveType"]       = (jsonObject["MoveType"] ?? JValue.CreateString("传送")).DeepClone(),
-                        ["WaitForArrival"] = PresetStepJsonConverter.ReadBool(jsonObject["WaitForGetClose"])
+                        ["MoveType"]       = jsonObject["MoveType"]?.DeepClone() ?? JsonValue.Create("传送"),
+                        ["WaitForArrival"] = JsonNodeHelper.ReadBool(jsonObject["WaitForGetClose"])
                     }
                 )
             );
@@ -128,7 +127,7 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
 
         if (selector != null)
         {
-            if (PresetStepJsonConverter.ReadBool(jsonObject["WaitForTargetSpawn"]))
+            if (JsonNodeHelper.ReadBool(jsonObject["WaitForTargetSpawn"]))
             {
                 bodyActions.Add
                 (
@@ -137,9 +136,9 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
                         CreateSingleCondition
                         (
                             "NearbyTarget",
-                            new JObject
+                            new JsonObject
                             {
-                                ["ComparisonType"] = PresenceComparisonType.Has.ToString(),
+                                ["ComparisonType"] = nameof(PresenceComparisonType.Has),
                                 ["Selector"]       = selector.DeepClone()
                             }
                         )
@@ -147,14 +146,14 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
                 );
             }
 
-            if (PresetStepJsonConverter.ReadBool(jsonObject["WaitForTarget"], true))
+            if (JsonNodeHelper.ReadBool(jsonObject["WaitForTarget"], true))
             {
                 bodyActions.Add
                 (
                     CreateAction
                     (
                         ExecuteActionKind.SelectTarget,
-                        new JObject
+                        new JsonObject
                         {
                             ["Selector"]  = selector.DeepClone(),
                             ["Condition"] = CreateRepeatSelectCondition(selector)
@@ -162,20 +161,20 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
                     )
                 );
             }
-            else bodyActions.Add(CreateAction(ExecuteActionKind.SelectTarget, new JObject { ["Selector"] = selector.DeepClone() }));
+            else bodyActions.Add(CreateAction(ExecuteActionKind.SelectTarget, new JsonObject { ["Selector"] = selector.DeepClone() }));
 
-            if (PresetStepJsonConverter.ReadBool(jsonObject["InteractWithTarget"]))
+            if (JsonNodeHelper.ReadBool(jsonObject["InteractWithTarget"]))
             {
-                var interactSelector = PresetStepJsonConverter.ReadBool(jsonObject["InteractNeedTargetAnything"], true) ?
-                                           new JObject { ["Kind"] = TargetSelectorKind.CurrentTarget.ToString() } :
-                                           (JObject)selector.DeepClone();
+                var interactSelector = JsonNodeHelper.ReadBool(jsonObject["InteractNeedTargetAnything"], true) ?
+                                           new JsonObject { ["Kind"] = nameof(TargetSelectorKind.CurrentTarget) } :
+                                           (JsonObject)selector.DeepClone();
 
                 bodyActions.Add
                 (
                     CreateAction
                     (
                         ExecuteActionKind.InteractTarget,
-                        new JObject
+                        new JsonObject
                         {
                             ["Selector"]              = interactSelector,
                             ["OpenObjectInteraction"] = true
@@ -185,34 +184,34 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
             }
         }
 
-        if (PresetStepJsonConverter.ReadBool(jsonObject["InteractWithNearestObject"]))
-            bodyActions.Add(CreateAction(ExecuteActionKind.InteractNearestObject, new JObject()));
+        if (JsonNodeHelper.ReadBool(jsonObject["InteractWithNearestObject"]))
+            bodyActions.Add(CreateAction(ExecuteActionKind.InteractNearestObject, new JsonObject()));
 
-        if (!string.IsNullOrWhiteSpace(PresetStepJsonConverter.ReadString(jsonObject["Commands"])))
+        if (!string.IsNullOrWhiteSpace(JsonNodeHelper.ReadString(jsonObject["Commands"])))
         {
             bodyActions.Add
             (
                 CreateAction
                 (
                     ExecuteActionKind.TextCommand,
-                    new JObject
+                    new JsonObject
                     {
-                        ["Commands"]  = PresetStepJsonConverter.ReadString(jsonObject["Commands"]),
-                        ["Condition"] = (jsonObject["Condition"] ?? CreateEmptyConditionCollection()).DeepClone()
+                        ["Commands"]  = JsonNodeHelper.ReadString(jsonObject["Commands"]),
+                        ["Condition"] = jsonObject["Condition"]?.DeepClone() ?? CreateEmptyConditionCollection()
                     }
                 )
             );
         }
 
-        var delay = PresetStepJsonConverter.ReadInt(jsonObject["Delay"], 5000);
+        var delay = JsonNodeHelper.ReadInt(jsonObject["Delay"], 5000);
         if (delay > 0)
-            exitActions.Add(CreateAction(ExecuteActionKind.Wait, new JObject { ["Milliseconds"] = delay }));
+            exitActions.Add(CreateAction(ExecuteActionKind.Wait, new JsonObject { ["Milliseconds"] = delay }));
 
-        var jumpToIndex = PresetStepJsonConverter.ReadInt(jsonObject["JumpToIndex"], -1);
+        var jumpToIndex = JsonNodeHelper.ReadInt(jsonObject["JumpToIndex"], -1);
         if (jumpToIndex >= 0)
-            exitActions.Add(CreateAction(ExecuteActionKind.JumpToStep, new JObject { ["StepIndex"] = jumpToIndex }));
+            exitActions.Add(CreateAction(ExecuteActionKind.JumpToStep, new JsonObject { ["StepIndex"] = jumpToIndex }));
 
-        return new JObject
+        return new JsonObject
         {
             ["Version"]      = 3,
             ["Name"]         = name,
@@ -223,27 +222,35 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
         };
     }
 
-    private static JObject? CreateSelector
+    private static bool IsZeroPosition
     (
-        JObject jsonObject
+        JsonObject position
+    ) =>
+        JsonNodeHelper.ReadFloat(position["X"] ?? position["x"]) == 0f &&
+        JsonNodeHelper.ReadFloat(position["Y"] ?? position["y"]) == 0f &&
+        JsonNodeHelper.ReadFloat(position["Z"] ?? position["z"]) == 0f;
+
+    private static JsonObject? CreateSelector
+    (
+        JsonObject jsonObject
     )
     {
-        var dataID = PresetStepJsonConverter.ReadUInt(jsonObject["DataID"]);
+        var dataID = JsonNodeHelper.ReadUInt(jsonObject["DataID"]);
         if (dataID == 0)
             return null;
 
-        return new JObject
+        return new JsonObject
         {
             ["Kind"]              = nameof(TargetSelectorKind.ByObjectKindAndDataID),
-            ["ObjectKind"]        = (jsonObject["ObjectKind"] ?? JValue.CreateString("BattleNpc")).DeepClone(),
+            ["ObjectKind"]        = jsonObject["ObjectKind"]?.DeepClone() ?? JsonValue.Create("BattleNpc"),
             ["DataId"]            = dataID,
-            ["RequireTargetable"] = PresetStepJsonConverter.ReadBool(jsonObject["TargetNeedTargetable"], true)
+            ["RequireTargetable"] = JsonNodeHelper.ReadBool(jsonObject["TargetNeedTargetable"], true)
         };
     }
 
-    private static JObject CreateBusyConditionCollection()
+    private static JsonObject CreateBusyConditionCollection()
     {
-        var conditions = new JArray();
+        var conditions = new JsonArray();
 
         foreach (var busyFlag in BusyFlags)
         {
@@ -252,21 +259,21 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
                 CreateCondition
                 (
                     "GameCondition",
-                    new JObject
+                    new JsonObject
                     {
                         ["Flag"]           = busyFlag.ToString(),
-                        ["ComparisonType"] = PresenceComparisonType.NotHas.ToString()
+                        ["ComparisonType"] = nameof(PresenceComparisonType.NotHas)
                     }
                 )
             );
         }
 
-        return new JObject
+        return new JsonObject
         {
             ["Version"]         = 3,
             ["Conditions"]      = conditions,
-            ["RelationType"]    = ConditionRelationType.And.ToString(),
-            ["ExecuteType"]     = ConditionExecuteType.Wait.ToString(),
+            ["RelationType"]    = nameof(ConditionRelationType.And),
+            ["ExecuteType"]     = nameof(ConditionExecuteType.Wait),
             ["MinExecuteCount"] = 1,
             ["MaxExecuteCount"] = 1,
             ["IntervalMs"]      = 0,
@@ -274,112 +281,103 @@ internal sealed class PresetStepV2ToV3Migrator : JsonObjectMigratorBase
         };
     }
 
-    private static JObject CreateRepeatSelectCondition
+    private static JsonObject CreateRepeatSelectCondition
     (
-        JObject selector
+        JsonObject selector
     ) =>
         new()
         {
             ["Version"] = 3,
-            ["Conditions"] = new JArray
+            ["Conditions"] = new JsonArray
             (
                 CreateCondition
                 (
                     "HasSpecificTarget",
-                    new JObject
+                    new JsonObject
                     {
-                        ["ComparisonType"] = PresenceComparisonType.Has.ToString(),
+                        ["ComparisonType"] = nameof(PresenceComparisonType.Has),
                         ["Selector"]       = selector.DeepClone()
                     }
                 )
             ),
-            ["RelationType"]    = ConditionRelationType.And.ToString(),
-            ["ExecuteType"]     = ConditionExecuteType.Repeat.ToString(),
+            ["RelationType"]    = nameof(ConditionRelationType.And),
+            ["ExecuteType"]     = nameof(ConditionExecuteType.Repeat),
             ["MinExecuteCount"] = 1,
             ["MaxExecuteCount"] = 0,
             ["IntervalMs"]      = 100,
             ["Negate"]          = false
         };
 
-    private static JObject CreateWaitGateAction
+    private static JsonObject CreateWaitGateAction
     (
-        JObject conditionCollection
+        JsonObject conditionCollection
     ) =>
-        CreateAction(ExecuteActionKind.Wait, new JObject { ["Milliseconds"] = 0, ["Condition"] = conditionCollection });
+        CreateAction(ExecuteActionKind.Wait, new JsonObject { ["Milliseconds"] = 0, ["Condition"] = conditionCollection });
 
-    private static JObject CreateSingleCondition
+    private static JsonObject CreateSingleCondition
     (
-        string  kind,
-        JObject payload
+        string     kind,
+        JsonObject payload
     ) =>
         new()
         {
             ["Version"]         = 3,
-            ["Conditions"]      = new JArray(CreateCondition(kind, payload)),
-            ["RelationType"]    = ConditionRelationType.And.ToString(),
-            ["ExecuteType"]     = ConditionExecuteType.Wait.ToString(),
+            ["Conditions"]      = new JsonArray(CreateCondition(kind, payload)),
+            ["RelationType"]    = nameof(ConditionRelationType.And),
+            ["ExecuteType"]     = nameof(ConditionExecuteType.Wait),
             ["MinExecuteCount"] = 1,
             ["MaxExecuteCount"] = 1,
             ["IntervalMs"]      = 0,
             ["Negate"]          = false
         };
 
-    private static JObject CreateCondition
+    private static JsonObject CreateCondition
     (
-        string  kind,
-        JObject payload
+        string     kind,
+        JsonObject payload
     )
     {
-        var result = new JObject
+        var result = new JsonObject
         {
             ["Version"] = 3,
             ["Kind"]    = kind
         };
 
-        foreach (var property in payload.Properties())
-            result[property.Name] = property.Value;
+        foreach (var (key, value) in payload)
+            result[key] = value?.DeepClone();
 
         return result;
     }
 
-    private static JObject CreateAction
+    private static JsonObject CreateAction
     (
         ExecuteActionKind kind,
-        JObject           payload
+        JsonObject        payload
     )
     {
-        var result = new JObject
+        var result = new JsonObject
         {
             ["Version"]   = 1,
             ["Kind"]      = kind.ToString(),
             ["Condition"] = CreateEmptyConditionCollection()
         };
 
-        foreach (var property in payload.Properties())
-            result[property.Name] = property.Value;
+        foreach (var (key, value) in payload)
+            result[key] = value?.DeepClone();
 
         return result;
     }
 
-    private static JObject CreateEmptyConditionCollection() =>
+    private static JsonObject CreateEmptyConditionCollection() =>
         new()
         {
             ["Version"]         = 3,
-            ["Conditions"]      = new JArray(),
-            ["RelationType"]    = ConditionRelationType.And.ToString(),
-            ["ExecuteType"]     = ConditionExecuteType.Wait.ToString(),
+            ["Conditions"]      = new JsonArray(),
+            ["RelationType"]    = nameof(ConditionRelationType.And),
+            ["ExecuteType"]     = nameof(ConditionExecuteType.Wait),
             ["MinExecuteCount"] = 1,
             ["MaxExecuteCount"] = 1,
             ["IntervalMs"]      = 0,
             ["Negate"]          = false
         };
-
-    private static string AppendMigrationRemark
-    (
-        string remark,
-        string line
-    ) =>
-        string.IsNullOrWhiteSpace(remark) ?
-            $"[迁移提示] {line}" :
-            $"{remark}\n[迁移提示] {line}";
 }

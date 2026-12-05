@@ -1,14 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using System.Text.Json;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Lumina.Excel.Sheets;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Dalamud;
 using OmenTools.Interop.Game.Lumina;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.ExecuteAction.Implementations;
 using UntarnishedHeart.Execution.Preset.Configuration;
 using UntarnishedHeart.Execution.Preset.Enums;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Preset;
 
@@ -75,14 +77,14 @@ public class Preset : IEquatable<Preset>
     {
         try
         {
-            var json   = JsonConvert.SerializeObject(this);
+            var json   = JsonSerializer.Serialize(this, PluginJsonOptions.Compact);
             var base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
             ImGui.SetClipboardText(base64);
             NotifyHelper.Instance().Chat("已成功导出预设至剪贴板。");
         }
         catch (Exception ex)
         {
-            NotifyHelper.Instance().ChatError($"尝试导出预设至剪贴板时发生错误。");
+            NotifyHelper.Instance().ChatError("尝试导出预设至剪贴板时发生错误。");
             DLog.Error("尝试导出预设至剪贴板时发生错误。", ex);
         }
     }
@@ -96,7 +98,7 @@ public class Preset : IEquatable<Preset>
                 return null;
 
             var json   = Encoding.UTF8.GetString(Convert.FromBase64String(base64));
-            var preset = JsonConvert.DeserializeObject<Preset>(json);
+            var preset = JsonSerializer.Deserialize<Preset>(json, PluginJsonOptions.Compact);
             if (preset != null)
                 NotifyHelper.Instance().Chat("已成功从剪贴板导入预设。");
 

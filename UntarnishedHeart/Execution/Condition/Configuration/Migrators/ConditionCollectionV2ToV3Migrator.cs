@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -10,18 +10,18 @@ internal sealed class ConditionCollectionV2ToV3Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 3;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated        = (JObject)jsonObject.DeepClone();
-        var executeTypeText = migrated["ExecuteType"]?.Value<string>();
+        var migrated        = (JsonObject)jsonObject.DeepClone();
+        var executeTypeText = JsonNodeHelper.ReadString(migrated["ExecuteType"]);
 
         if (string.Equals(executeTypeText, "Sustain", StringComparison.OrdinalIgnoreCase))
         {
             migrated["ExecuteType"] = nameof(ConditionExecuteType.Repeat);
-            migrated["Negate"]      = migrated["Conditions"] is JArray { Count: > 0 };
+            migrated["Negate"]      = migrated["Conditions"] is JsonArray { Count: > 0 };
         }
         else
             migrated["Negate"] = false;

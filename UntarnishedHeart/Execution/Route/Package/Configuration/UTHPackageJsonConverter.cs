@@ -1,68 +1,58 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using UntarnishedHeart.Execution.Preset;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Route.Package.Configuration;
 
 public sealed class UTHPackageJsonConverter : JsonConverter<UTHPackage>
 {
-    public override void WriteJson
+    public override UTHPackage? Read
     (
-        JsonWriter     writer,
-        UTHPackage?    value,
-        JsonSerializer serializer
+        ref Utf8JsonReader    reader,
+        Type                  typeToConvert,
+        JsonSerializerOptions options
     )
     {
-        if (value is null)
-        {
-            writer.WriteNull();
-            return;
-        }
-
-        SerializeToJObject(value, serializer).WriteTo(writer);
-    }
-
-    public override UTHPackage? ReadJson
-    (
-        JsonReader     reader,
-        Type           objectType,
-        UTHPackage?    existingValue,
-        bool           hasExistingValue,
-        JsonSerializer serializer
-    )
-    {
-        if (reader.TokenType == JsonToken.Null)
+        if (reader.TokenType != JsonTokenType.StartObject)
             return null;
 
-        var token = JToken.Load(reader);
-        if (token.Type != JTokenType.Object)
+        if (JsonNode.Parse(ref reader) is not JsonObject jsonObject)
             return null;
 
-        var jsonObject = UTHPackageJSONMigrator.Instance.MigrateToLatest((JObject)token);
-        return DeserializeCurrent(jsonObject, serializer);
+        var migrated = UTHPackageJSONMigrator.Instance.MigrateToLatest(jsonObject);
+        return DeserializeCurrent(migrated, options);
     }
 
-    internal static JObject SerializeToJObject
+    public override void Write
     (
-        UTHPackage     value,
-        JsonSerializer serializer
+        Utf8JsonWriter        writer,
+        UTHPackage            value,
+        JsonSerializerOptions options
+    ) =>
+        SerializeToJSONObject(value, options).WriteTo(writer);
+
+    internal static JsonObject SerializeToJSONObject
+    (
+        UTHPackage            value,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             ["Version"]     = UTHPackageJSONMigrator.CurrentJSONVersion,
             ["RouteFile"]   = value.RouteFile,
-            ["PresetFiles"] = JToken.FromObject(value.PresetFiles, serializer)
+            ["PresetFiles"] = JsonSerializer.SerializeToNode(value.PresetFiles, options)
         };
 
     internal static UTHPackage DeserializeCurrent
     (
-        JObject        jsonObject,
-        JsonSerializer serializer
+        JsonObject            jsonObject,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             Version     = UTHPackageJSONMigrator.CurrentJSONVersion,
-            RouteFile   = PresetStepJsonConverter.ReadString(jsonObject["RouteFile"], "route.json"),
-            PresetFiles = PresetStepJsonConverter.ReadObject(jsonObject["PresetFiles"], serializer, new List<string>())
+            RouteFile   = JsonNodeHelper.ReadString(jsonObject["RouteFile"], "route.json"),
+            PresetFiles = JsonNodeHelper.ReadObject(jsonObject["PresetFiles"], options, new List<string>())
         };
 }

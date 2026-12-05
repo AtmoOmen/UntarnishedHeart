@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
@@ -8,16 +8,16 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("ActionCooldown", ConditionDetectType.ActionCooldown)]
 public sealed class ActionCooldownCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.ActionCooldown;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public CooldownComparisonType ComparisonType { get; set; } = CooldownComparisonType.Finished;
 
-    [JsonProperty("Action")]
+    [JsonPropertyName("Action")]
     public ActionReference Action { get; set; } = new();
 
     public override bool Evaluate

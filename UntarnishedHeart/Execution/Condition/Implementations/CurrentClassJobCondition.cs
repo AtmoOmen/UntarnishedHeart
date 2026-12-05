@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.ImGuiOm.Widgets.Combos;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.Condition.Configuration;
@@ -6,15 +6,15 @@ using UntarnishedHeart.Execution.Condition.Enums;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("CurrentClassJob", ConditionDetectType.CurrentClassJob)]
 public sealed class CurrentClassJobCondition : ConditionBase
 {
     private readonly string jobComboID = $"CurrentClassJob_{Guid.NewGuid():N}";
 
-    [JsonProperty("JobId")]
+    [JsonPropertyName("JobId")]
     public uint JobID { get; set; }
 
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.CurrentClassJob;
 
     public override bool Evaluate

@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration.Migrators;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -30,7 +30,7 @@ internal sealed class ExecuteActionJSONMigrator : VersionedJsonMigratorBase<Exec
 
     protected override int ResolveMissingVersion
     (
-        JObject jsonObject
+        JsonObject jsonObject
     ) =>
         jsonObject["TypeId"] is not null ?
             CurrentVersion :

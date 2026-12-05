@@ -1,28 +1,28 @@
-using Newtonsoft.Json;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Models;
 
-[JsonObject(MemberSerialization.OptIn)]
 public sealed class AtkValueParameter : IEquatable<AtkValueParameter>
 {
-    [JsonProperty("Type")]
+    [JsonPropertyName("Type")]
     public AtkValueParameterType Type { get; set; }
 
-    [JsonProperty("IntValue")]
+    [JsonPropertyName("IntValue")]
     public int IntValue { get; set; }
 
-    [JsonProperty("UIntValue")]
+    [JsonPropertyName("UIntValue")]
     public uint UIntValue { get; set; }
 
-    [JsonProperty("FloatValue")]
+    [JsonPropertyName("FloatValue")]
     public float FloatValue { get; set; }
 
-    [JsonProperty("BoolValue")]
+    [JsonPropertyName("BoolValue")]
     public bool BoolValue { get; set; }
 
-    [JsonProperty("StringValue")]
+    [JsonPropertyName("StringValue")]
     public string StringValue { get; set; } = string.Empty;
 
     public object ToValue() =>
@@ -83,5 +83,6 @@ public sealed class AtkValueParameter : IEquatable<AtkValueParameter>
         object? obj
     ) => Equals(obj as AtkValueParameter);
 
+    [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
     public override int GetHashCode() => HashCode.Combine((int)Type, IntValue, UIntValue, FloatValue, BoolValue, StringValue);
 }

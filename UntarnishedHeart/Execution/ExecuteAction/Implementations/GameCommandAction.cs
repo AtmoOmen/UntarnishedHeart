@@ -1,5 +1,5 @@
 using Dalamud.Utility;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Info.Game.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
@@ -7,28 +7,28 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("GameCommand", ExecuteActionKind.GameCommand)]
 public sealed class GameCommandAction : ExecuteActionBase
 {
     private const string COMMAND_DOC_LINK    = "https://github.com/AtmoOmen/OmenTools/blob/main/Info/Game/Enums/ExecuteCommandFlag.cs";
     private const string COMMAND_DOC_TOOLTIP = "各游戏命令详情与参数说明见代码注释";
 
-    [JsonProperty("Command")]
+    [JsonPropertyName("Command")]
     public ExecuteCommandFlag Command { get; set; }
 
-    [JsonProperty("Param1")]
+    [JsonPropertyName("Param1")]
     public uint Param1 { get; set; }
 
-    [JsonProperty("Param2")]
+    [JsonPropertyName("Param2")]
     public uint Param2 { get; set; }
 
-    [JsonProperty("Param3")]
+    [JsonPropertyName("Param3")]
     public uint Param3 { get; set; }
 
-    [JsonProperty("Param4")]
+    [JsonPropertyName("Param4")]
     public uint Param4 { get; set; }
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.GameCommand;
 
     public override void Draw
@@ -103,7 +103,7 @@ public sealed class GameCommandAction : ExecuteActionBase
     protected override int GetCoreHashCode() => HashCode.Combine((int)Command, Param1, Param2, Param3, Param4);
 
     private string GetCommandDisplayText() =>
-        Enum.IsDefined(typeof(ExecuteCommandFlag), Command) ?
+        Enum.IsDefined(Command) ?
             Command.GetDescription() :
             $"未知命令 ({(uint)Command})";
 

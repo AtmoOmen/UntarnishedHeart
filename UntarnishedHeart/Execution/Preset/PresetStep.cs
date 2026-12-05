@@ -1,4 +1,5 @@
-using Newtonsoft.Json;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction;
 
 namespace UntarnishedHeart.Execution.Preset;
@@ -33,6 +34,7 @@ public class PresetStep : IEquatable<PresetStep>
         object? obj
     ) => Equals(obj as PresetStep);
 
+    [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
     public override int GetHashCode() => HashCode.Combine(Name, Remark, Actions.Count);
 
     public static PresetStep Copy
@@ -43,6 +45,6 @@ public class PresetStep : IEquatable<PresetStep>
         {
             Name    = source.Name,
             Remark  = source.Remark,
-            Actions = source.Actions.Select(ExecuteActionBase.Copy).ToList()
+            Actions = [.. source.Actions.Select(ExecuteActionBase.Copy)]
         };
 }

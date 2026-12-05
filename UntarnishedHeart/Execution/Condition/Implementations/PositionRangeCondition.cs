@@ -1,5 +1,5 @@
-﻿using System.Numerics;
-using Newtonsoft.Json;
+using System.Numerics;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.Condition.Helpers;
@@ -8,16 +8,16 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("PositionRange", ConditionDetectType.PositionRange)]
 public sealed class PositionRangeCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.PositionRange;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public PresenceComparisonType ComparisonType { get; set; } = PresenceComparisonType.Has;
 
-    [JsonProperty("Range")]
+    [JsonPropertyName("Range")]
     public PositionRange Range { get; set; } = new();
 
     public override bool Evaluate

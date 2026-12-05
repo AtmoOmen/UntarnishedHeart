@@ -1,70 +1,61 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Preset;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Route.Configuration;
 
 public sealed class RouteJsonConverter : JsonConverter<Route>
 {
-    public override void WriteJson
+    public override Route? Read
     (
-        JsonWriter     writer,
-        Route?         value,
-        JsonSerializer serializer
+        ref Utf8JsonReader    reader,
+        Type                  typeToConvert,
+        JsonSerializerOptions options
     )
     {
-        if (value is null)
-        {
-            writer.WriteNull();
-            return;
-        }
-
-        SerializeToJObject(value, serializer).WriteTo(writer);
-    }
-
-    public override Route? ReadJson
-    (
-        JsonReader     reader,
-        Type           objectType,
-        Route?         existingValue,
-        bool           hasExistingValue,
-        JsonSerializer serializer
-    )
-    {
-        if (reader.TokenType == JsonToken.Null)
+        if (reader.TokenType != JsonTokenType.StartObject)
             return null;
 
-        var token = JToken.Load(reader);
-        if (token.Type != JTokenType.Object)
+        if (JsonNode.Parse(ref reader) is not JsonObject jsonObject)
             return null;
 
-        var jsonObject = RouteJSONMigrator.Instance.MigrateToLatest((JObject)token);
-        return DeserializeCurrent(jsonObject, serializer);
+        var migrated = RouteJSONMigrator.Instance.MigrateToLatest(jsonObject);
+        return DeserializeCurrent(migrated, options);
     }
 
-    internal static JObject SerializeToJObject
+    public override void Write
     (
-        Route          value,
-        JsonSerializer serializer
+        Utf8JsonWriter        writer,
+        Route                 value,
+        JsonSerializerOptions options
+    ) =>
+        SerializeToJSONObject(value, options).WriteTo(writer);
+
+    internal static JsonObject SerializeToJSONObject
+    (
+        Route                 value,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             ["Version"] = RouteJSONMigrator.CurrentJSONVersion,
             ["Name"]    = value.Name,
             ["Remark"]  = value.Remark,
-            ["Steps"]   = JToken.FromObject(value.Steps, serializer)
+            ["Steps"]   = JsonSerializer.SerializeToNode(value.Steps, options)
         };
 
     internal static Route DeserializeCurrent
     (
-        JObject        jsonObject,
-        JsonSerializer serializer
+        JsonObject            jsonObject,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             Version = RouteJSONMigrator.CurrentJSONVersion,
-            Name    = PresetStepJsonConverter.ReadString(jsonObject["Name"]),
-            Remark  = PresetStepJsonConverter.ReadString(jsonObject["Remark"]),
-            Steps   = PresetStepJsonConverter.ReadObject(jsonObject["Steps"], serializer, new List<PresetStep>())
+            Name    = JsonNodeHelper.ReadString(jsonObject["Name"]),
+            Remark  = JsonNodeHelper.ReadString(jsonObject["Remark"]),
+            Steps   = JsonNodeHelper.ReadObject(jsonObject["Steps"], options, new List<PresetStep>())
         };
 }

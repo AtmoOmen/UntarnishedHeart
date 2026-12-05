@@ -1,4 +1,5 @@
-using Newtonsoft.Json;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.Enums;
@@ -101,6 +102,7 @@ public sealed class ConditionCollection : IEquatable<ConditionCollection>
         object? obj
     ) => Equals(obj as ConditionCollection);
 
+    [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
     public override int GetHashCode() => HashCode.Combine
         ((int)RelationType, (int)ExecuteType, MinExecuteCount, MaxExecuteCount, IntervalMs, Negate, Conditions.Count);
 
@@ -175,13 +177,12 @@ public sealed class ConditionCollection : IEquatable<ConditionCollection>
             var condition = Conditions[i];
             var label     = BuildConditionLabel(i, condition);
 
-            using (var node = ImRaii.TreeNode($"{label}###Condition-{i}"))
-            {
-                if (node)
-                    condition.Draw(i, next => ReplaceCondition(condition, next));
-                else
-                    DrawConditionContextMenu(i, condition);
-            }
+            using var node = ImRaii.TreeNode($"{label}###Condition-{i}");
+
+            if (node)
+                condition.Draw(i, next => ReplaceCondition(condition, next));
+            else
+                DrawConditionContextMenu(i, condition);
         }
     }
 
@@ -308,7 +309,7 @@ public sealed class ConditionCollection : IEquatable<ConditionCollection>
     ) =>
         new()
         {
-            Conditions      = source.Conditions.Select(ConditionBase.Copy).ToList(),
+            Conditions      = [.. source.Conditions.Select(ConditionBase.Copy)],
             RelationType    = source.RelationType,
             ExecuteType     = source.ExecuteType,
             MinExecuteCount = source.MinExecuteCount,

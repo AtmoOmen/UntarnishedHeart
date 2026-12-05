@@ -1,17 +1,17 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("TargetTargetIsSelf", ConditionDetectType.TargetTargetIsSelf)]
 public sealed class TargetTargetIsSelfCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.TargetTargetIsSelf;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public PresenceComparisonType ComparisonType { get; set; } = PresenceComparisonType.Has;
 
     public override bool Evaluate
@@ -19,9 +19,8 @@ public sealed class TargetTargetIsSelfCondition : ConditionBase
         in ConditionContext context
     )
     {
-        var isSelf = context.Target                != null &&
-                     context.LocalPlayer           != null &&
-                     context.Target.TargetObjectID == context.LocalPlayer.GameObjectID;
+        var isSelf = context is { Target: { } target, LocalPlayer: { } localPlayer } &&
+                     target.TargetObjectID == localPlayer.GameObjectID;
 
         return ComparisonType == PresenceComparisonType.Has ?
                    isSelf :

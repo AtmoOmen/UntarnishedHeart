@@ -1,4 +1,4 @@
-﻿using OmenTools.OmenService;
+using OmenTools.OmenService;
 using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Internal;

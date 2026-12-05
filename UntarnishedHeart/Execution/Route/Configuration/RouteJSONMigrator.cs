@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Route.Configuration.Migrators;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -25,6 +25,6 @@ internal sealed class RouteJSONMigrator : VersionedJsonMigratorBase<Route>
 
     protected override int ResolveMissingVersion
     (
-        JObject jsonObject
+        JsonObject jsonObject
     ) => LegacyVersion;
 }

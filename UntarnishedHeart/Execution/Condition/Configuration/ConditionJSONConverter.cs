@@ -1,121 +1,119 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Enums;
-using UntarnishedHeart.Execution.Models;
 using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Condition.Configuration;
 
 public sealed class ConditionJSONConverter : JsonConverter<ConditionBase>
 {
-    private const string TypeIDPropertyName = "TypeId";
+    private const string TYPE_ID_PROPERTY_NAME = "TypeId";
 
-    public override void WriteJson
+    public override bool CanConvert
     (
-        JsonWriter     writer,
-        ConditionBase? value,
-        JsonSerializer serializer
+        Type typeToConvert
+    ) =>
+        typeof(ConditionBase).IsAssignableFrom(typeToConvert);
+
+    public override ConditionBase? Read
+    (
+        ref Utf8JsonReader    reader,
+        Type                  typeToConvert,
+        JsonSerializerOptions options
     )
     {
-        if (value is null)
-        {
-            writer.WriteNull();
-            return;
-        }
-
-        SerializeToJObject(value, serializer).WriteTo(writer);
-    }
-
-    public override ConditionBase? ReadJson
-    (
-        JsonReader     reader,
-        Type           objectType,
-        ConditionBase? existingValue,
-        bool           hasExistingValue,
-        JsonSerializer serializer
-    )
-    {
-        if (reader.TokenType == JsonToken.Null)
+        if (reader.TokenType != JsonTokenType.StartObject)
             return null;
 
-        var token = JToken.Load(reader);
-        if (token.Type != JTokenType.Object)
+        if (JsonNode.Parse(ref reader) is not JsonObject jsonObject)
             return null;
 
-        var jsonObject = ConditionJSONMigrator.Instance.MigrateToLatest((JObject)token);
-        return DeserializeCurrent(jsonObject);
+        var migrated = ConditionJSONMigrator.Instance.MigrateToLatest(jsonObject);
+        return DeserializeCurrent(migrated);
     }
 
-    internal static JObject SerializeToJObject
+    public override void Write
     (
-        ConditionBase  value,
-        JsonSerializer serializer
+        Utf8JsonWriter        writer,
+        ConditionBase         value,
+        JsonSerializerOptions options
+    ) =>
+        SerializeToJSONObject(value).WriteTo(writer);
+
+    internal static JsonObject SerializeToJSONObject
+    (
+        ConditionBase value
     )
     {
         ArgumentNullException.ThrowIfNull(value);
 
-        var concreteSerializer = PolymorphicJsonSerializerFactory.CreateConcreteTypeSerializer<ConditionBase>();
-        var obj                = JObject.FromObject(value, concreteSerializer);
-        obj["Version"]          = ConditionJSONMigrator.CurrentJSONVersion;
-        obj[TypeIDPropertyName] = ConditionJsonTypeRegistry.Instance.GetTypeID(value);
-        return obj;
+        var options = PolymorphicJsonSerializerFactory.GetConcreteTypeOptions<ConditionBase>();
+        var jsonObject = JsonSerializer.SerializeToNode(value, value.GetType(), options) as JsonObject ??
+                         throw new InvalidOperationException($"无法序列化条件: {value.GetType().FullName}");
+
+        jsonObject["Version"]             = ConditionJSONMigrator.CurrentJSONVersion;
+        jsonObject[TYPE_ID_PROPERTY_NAME] = ConditionJsonTypeRegistry.Instance.GetTypeID(value);
+
+        return jsonObject;
     }
 
-    internal static JObject SerializeLegacyV2ToJObject
+    internal static JsonObject SerializeLegacyV2ToJSONObject
     (
-        ConditionBase  value,
-        JsonSerializer serializer
+        ConditionBase value
     )
     {
-        var obj = new JObject
+        var jsonObject = new JsonObject
         {
             ["Kind"]   = value.Kind.ToString(),
             ["Name"]   = value.Name,
             ["Remark"] = value.Remark
         };
 
+        var options = PolymorphicJsonSerializerFactory.GetConcreteTypeOptions<ConditionBase>();
+
         switch (value)
         {
             case HealthCondition health:
-                obj["ComparisonType"] = health.ComparisonType.ToString();
-                obj["TargetType"]     = health.TargetType.ToString();
-                obj["Threshold"]      = health.Threshold;
+                jsonObject["ComparisonType"] = health.ComparisonType.ToString();
+                jsonObject["TargetType"]     = health.TargetType.ToString();
+                jsonObject["Threshold"]      = health.Threshold;
                 break;
 
             case StatusCondition status:
-                obj["ComparisonType"] = status.ComparisonType.ToString();
-                obj["TargetType"]     = status.TargetType.ToString();
-                obj["StatusId"]       = status.StatusID;
+                jsonObject["ComparisonType"] = status.ComparisonType.ToString();
+                jsonObject["TargetType"]     = status.TargetType.ToString();
+                jsonObject["StatusId"]       = status.StatusID;
                 break;
 
             case ActionCastCondition cast:
-                obj["ComparisonType"] = cast.ComparisonType.ToString();
-                obj["TargetType"]     = cast.TargetType.ToString();
-                obj["Action"]         = JToken.FromObject(cast.Action, serializer);
+                jsonObject["ComparisonType"] = cast.ComparisonType.ToString();
+                jsonObject["TargetType"]     = cast.TargetType.ToString();
+                jsonObject["Action"]         = JsonSerializer.SerializeToNode(cast.Action, options);
                 break;
 
             case ActionCooldownCondition cooldown:
-                obj["ComparisonType"] = cooldown.ComparisonType.ToString();
-                obj["Action"]         = JToken.FromObject(cooldown.Action, serializer);
+                jsonObject["ComparisonType"] = cooldown.ComparisonType.ToString();
+                jsonObject["Action"]         = JsonSerializer.SerializeToNode(cooldown.Action, options);
                 break;
         }
 
-        return obj;
+        return jsonObject;
     }
 
     internal static ConditionBase DeserializeCurrent
     (
-        JObject obj
+        JsonObject jsonObject
     )
     {
-        var typeID = ReadString(obj[TypeIDPropertyName]);
+        var typeID = JsonNodeHelper.ReadString(jsonObject[TYPE_ID_PROPERTY_NAME]);
         if (string.IsNullOrWhiteSpace(typeID))
             throw new InvalidOperationException("条件缺少 TypeId");
 
-        var runtimeType        = ConditionJsonTypeRegistry.Instance.GetRuntimeType(typeID);
-        var concreteSerializer = PolymorphicJsonSerializerFactory.CreateConcreteTypeSerializer<ConditionBase>();
+        var runtimeType = ConditionJsonTypeRegistry.Instance.GetRuntimeType(typeID);
+        var options     = PolymorphicJsonSerializerFactory.GetConcreteTypeOptions<ConditionBase>();
 
-        var condition = obj.ToObject(runtimeType, concreteSerializer) as ConditionBase ??
+        var condition = jsonObject.Deserialize(runtimeType, options) as ConditionBase ??
                         throw new InvalidOperationException($"无法反序列化条件 TypeId: {typeID}");
 
         if (string.IsNullOrEmpty(condition.Name))
@@ -126,137 +124,9 @@ public sealed class ConditionJSONConverter : JsonConverter<ConditionBase>
 
     internal static ConditionDetectType ReadConditionKind
     (
-        JToken? token
-    )
-    {
-        if (token?.Type == JTokenType.String)
-        {
-            var text = token.Value<string>();
-            if (string.Equals(text, nameof(ConditionDetectType.ActionCastStart), StringComparison.OrdinalIgnoreCase))
-                return ConditionDetectType.ActionCast;
-        }
-
-        return ReadEnum(token, ConditionDetectType.Health);
-    }
-
-    internal static ActionReference ReadActionReference
-    (
-        JToken?        token,
-        JToken?        legacyActionIDToken,
-        JsonSerializer serializer
-    )
-    {
-        if (token is not null)
-            return ReadObject(token, serializer, new ActionReference());
-
-        return new ActionReference
-        {
-            ActionID = ReadUInt(legacyActionIDToken)
-        };
-    }
-
-    internal static float ReadFloat
-    (
-        JToken? token
+        JsonNode? node
     ) =>
-        token is null ?
-            0f :
-            token.Type switch
-            {
-                JTokenType.Integer                                                          => token.Value<float>(),
-                JTokenType.Float                                                            => token.Value<float>(),
-                JTokenType.String when float.TryParse(token.Value<string>(), out var value) => value,
-                _                                                                           => 0f
-            };
-
-    internal static uint ReadUInt
-    (
-        JToken? token
-    ) => (uint)Math.Max(0, (int)ReadFloat(token));
-
-    internal static bool ReadBool
-    (
-        JToken? token,
-        bool    fallback = false
-    ) =>
-        token is null ?
-            fallback :
-            token.Type switch
-            {
-                JTokenType.Boolean                                                         => token.Value<bool>(),
-                JTokenType.Integer                                                         => token.Value<int>() != 0,
-                JTokenType.String when bool.TryParse(token.Value<string>(), out var value) => value,
-                _                                                                          => fallback
-            };
-
-    internal static int ReadInt
-    (
-        JToken? token,
-        int     fallback = 0
-    ) =>
-        token is null ?
-            fallback :
-            token.Type switch
-            {
-                JTokenType.Integer                                                        => token.Value<int>(),
-                JTokenType.Float                                                          => (int)token.Value<float>(),
-                JTokenType.String when int.TryParse(token.Value<string>(), out var value) => value,
-                _                                                                         => fallback
-            };
-
-    internal static string ReadString
-    (
-        JToken? token,
-        string  fallback = ""
-    ) =>
-        token?.Type == JTokenType.Null ?
-            fallback :
-            token?.Value<string>() ?? fallback;
-
-    internal static T ReadObject<T>
-    (
-        JToken?        token,
-        JsonSerializer serializer,
-        T              fallback
-    )
-    {
-        if (token is null)
-            return fallback;
-
-        return token.ToObject<T>(serializer) ?? fallback;
-    }
-
-    internal static TEnum ReadEnum<TEnum>
-    (
-        JToken? token,
-        TEnum   fallback
-    )
-        where TEnum : struct, Enum
-    {
-        if (token is null)
-            return fallback;
-
-        if (token.Type == JTokenType.Integer)
-        {
-            try
-            {
-                var raw            = token.Value<long>();
-                var enumType       = typeof(TEnum);
-                var underlyingType = Enum.GetUnderlyingType(enumType);
-                var converted      = Convert.ChangeType(raw, underlyingType);
-
-                if (Enum.IsDefined(enumType, converted))
-                    return (TEnum)Enum.ToObject(enumType, converted);
-            }
-            catch (Exception)
-            {
-                return fallback;
-            }
-        }
-
-        if (token.Type == JTokenType.String && Enum.TryParse<TEnum>(token.Value<string>(), true, out var value))
-            return value;
-
-        return fallback;
-    }
+        string.Equals(JsonNodeHelper.ReadString(node), nameof(ConditionDetectType.ActionCastStart), StringComparison.OrdinalIgnoreCase) ?
+            ConditionDetectType.ActionCast :
+            JsonNodeHelper.ReadEnum(node, ConditionDetectType.Health);
 }

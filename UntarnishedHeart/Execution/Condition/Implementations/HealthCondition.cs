@@ -1,23 +1,23 @@
-﻿using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("Health", ConditionDetectType.Health)]
 public sealed class HealthCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.Health;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public NumericComparisonType ComparisonType { get; set; } = NumericComparisonType.LessThan;
 
-    [JsonProperty("TargetType")]
+    [JsonPropertyName("TargetType")]
     public ConditionTargetType TargetType { get; set; } = ConditionTargetType.Target;
 
-    [JsonProperty("Threshold")]
+    [JsonPropertyName("Threshold")]
     public float Threshold { get; set; }
 
     public override bool Evaluate

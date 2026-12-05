@@ -1,11 +1,14 @@
+using System.Text.Json;
 using Dalamud.Configuration;
-using OmenTools.Interop.Game.Helpers;
+using OmenTools.Dalamud;
 using OmenTools.Interop.Game.Models;
+using OmenTools.OmenService;
 using UntarnishedHeart.Execution.Common;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.Preset;
 using UntarnishedHeart.Execution.Route;
 using UntarnishedHeart.Internal.Configuration;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Internal;
 
@@ -41,21 +44,39 @@ public class PluginConfig : IPluginConfiguration
 
     internal static void Reload()
     {
-        InstanceInternal = DService.Instance().PI.GetPluginConfig() as PluginConfig ??
-                           new()
-                           {
-                               Presets =
-                               [
-                                   Preset.ExamplePreset0,
-                                   Preset.ExamplePreset1,
-                                   Preset.ExamplePreset2
-                               ]
-                           };
+        var path = DService.Instance().PI.ConfigFile.FullName;
+
+        try
+        {
+            InstanceInternal = File.Exists(path) ?
+                                   JsonSerializer.Deserialize<PluginConfig>(File.ReadAllText(path), PluginJsonOptions.Compact) :
+                                   null;
+        }
+        catch (Exception ex)
+        {
+            DLog.Error("加载配置失败, 将使用默认配置。", ex);
+            InstanceInternal = null;
+        }
+
+        InstanceInternal ??= new()
+        {
+            Presets =
+            [
+                Preset.ExamplePreset0,
+                Preset.ExamplePreset1,
+                Preset.ExamplePreset2
+            ]
+        };
+
         InstanceInternal.Save();
     }
 
     internal void Save() =>
-        DService.Instance().PI.SavePluginConfig(this);
+        SecureSaveHelper.Instance().WriteAllText
+        (
+            DService.Instance().PI.ConfigFile.FullName,
+            JsonSerializer.Serialize(this, PluginJsonOptions.Indented)
+        );
 
     internal PresetExecutorRunOptions CreatePresetRunOptions
     (

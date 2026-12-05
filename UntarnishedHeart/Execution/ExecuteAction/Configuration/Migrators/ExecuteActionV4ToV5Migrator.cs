@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Configuration.Migrators;
@@ -9,17 +9,17 @@ internal sealed class ExecuteActionV4ToV5Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 5;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = (JObject)jsonObject.DeepClone();
+        var migrated = (JsonObject)jsonObject.DeepClone();
 
-        if (migrated["TypeId"]?.Value<string>() != "ExecutePreset")
+        if (JsonNodeHelper.ReadString(migrated["TypeId"]) != "ExecutePreset")
             return migrated;
 
-        if (migrated["PresetID"] is null or { Type: JTokenType.Null })
+        if (JsonNodeHelper.IsNull(migrated["PresetID"]))
             migrated["PresetID"] = string.Empty;
 
         return migrated;

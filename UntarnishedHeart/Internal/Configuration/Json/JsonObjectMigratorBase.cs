@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 
 namespace UntarnishedHeart.Internal.Configuration.Json;
 
@@ -8,8 +8,8 @@ internal abstract class JsonObjectMigratorBase
 
     public abstract int ToVersion { get; }
 
-    public abstract JObject Migrate
+    public abstract JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     );
 }

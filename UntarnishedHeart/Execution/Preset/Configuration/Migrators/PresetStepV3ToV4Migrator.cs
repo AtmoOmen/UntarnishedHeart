@@ -1,6 +1,5 @@
 using System.Numerics;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Condition;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
@@ -17,33 +16,33 @@ internal sealed class PresetStepV3ToV4Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 4;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = (JObject)jsonObject.DeepClone();
+        var migrated = (JsonObject)jsonObject.DeepClone();
         migrated["EnterActions"] = MigrateActionArray(migrated["EnterActions"]);
         migrated["BodyActions"]  = MigrateActionArray(migrated["BodyActions"]);
         migrated["ExitActions"]  = MigrateActionArray(migrated["ExitActions"]);
         return migrated;
     }
 
-    private static JToken MigrateActionArray
+    private static JsonNode MigrateActionArray
     (
-        JToken? token
+        JsonNode? node
     )
     {
-        if (token is not JArray actions)
-            return token?.DeepClone() ?? new JArray();
+        if (node is not JsonArray actions)
+            return node?.DeepClone() ?? new JsonArray();
 
-        var migrated = new JArray();
+        var migrated = new JsonArray();
 
-        foreach (var actionToken in actions)
+        foreach (var actionNode in actions)
         {
-            if (actionToken is not JObject actionObject)
+            if (actionNode is not JsonObject actionObject)
             {
-                migrated.Add(actionToken.DeepClone());
+                migrated.Add(actionNode?.DeepClone());
                 continue;
             }
 
@@ -54,20 +53,20 @@ internal sealed class PresetStepV3ToV4Migrator : JsonObjectMigratorBase
         return migrated;
     }
 
-    private static IEnumerable<JObject> ExpandAction
+    private static IEnumerable<JsonObject> ExpandAction
     (
-        JObject actionObject
+        JsonObject actionObject
     )
     {
-        if (PresetStepJsonConverter.ReadEnum(actionObject["Kind"], ExecuteActionKind.Wait) != ExecuteActionKind.MoveToPosition)
+        if (JsonNodeHelper.ReadEnum(actionObject["Kind"], ExecuteActionKind.Wait) != ExecuteActionKind.MoveToPosition)
         {
-            yield return (JObject)actionObject.DeepClone();
+            yield return (JsonObject)actionObject.DeepClone();
             yield break;
         }
 
-        var migratedMoveAction = (JObject)actionObject.DeepClone();
-        var waitForArrival     = PresetStepJsonConverter.ReadBool(migratedMoveAction["WaitForArrival"]);
-        var position           = PresetStepJsonConverter.ReadObject(migratedMoveAction["Position"], JsonSerializer.CreateDefault(), default(Vector3));
+        var migratedMoveAction = (JsonObject)actionObject.DeepClone();
+        var waitForArrival     = JsonNodeHelper.ReadBool(migratedMoveAction["WaitForArrival"]);
+        var position           = JsonNodeHelper.ReadObject(migratedMoveAction["Position"], PluginJsonOptions.Compact, default(Vector3));
 
         migratedMoveAction["TypeId"] = ExecuteActionJsonTypeRegistry.Instance.GetTypeID(ExecuteActionKind.MoveToPosition);
         migratedMoveAction.Remove("Kind");
@@ -82,18 +81,17 @@ internal sealed class PresetStepV3ToV4Migrator : JsonObjectMigratorBase
         yield return CreateArrivalWaitAction(position);
     }
 
-    private static JObject CreateArrivalWaitAction
+    private static JsonObject CreateArrivalWaitAction
     (
         Vector3 position
     ) =>
-        ExecuteActionJSONConverter.SerializeToJObject
+        ExecuteActionJSONConverter.SerializeToJSONObject
         (
             new WaitMillisecondsAction
             {
                 Milliseconds = 0,
                 Condition    = CreatePositionRangeConditionCollection(position)
-            },
-            JsonSerializer.CreateDefault()
+            }
         );
 
     private static ConditionCollection CreatePositionRangeConditionCollection

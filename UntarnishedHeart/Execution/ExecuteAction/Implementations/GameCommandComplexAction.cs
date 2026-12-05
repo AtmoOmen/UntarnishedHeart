@@ -1,6 +1,6 @@
 using System.Numerics;
 using Dalamud.Utility;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Info.Game.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
@@ -9,37 +9,37 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("GameCommandComplex", ExecuteActionKind.GameCommandComplex)]
 public sealed class GameCommandComplexAction : ExecuteActionBase
 {
     private const string COMMAND_DOC_LINK    = "https://github.com/AtmoOmen/OmenTools/blob/main/Info/Game/Enums/ExecuteCommandComplexFlag.cs";
     private const string COMMAND_DOC_TOOLTIP = "各游戏命令详情与参数说明见代码注释";
 
-    [JsonProperty("Command")]
+    [JsonPropertyName("Command")]
     public ExecuteCommandComplexFlag Command { get; set; }
 
-    [JsonProperty("Target")]
+    [JsonPropertyName("Target")]
     public uint Target { get; set; } = 0xE000_0000U;
 
-    [JsonProperty("Location")]
+    [JsonPropertyName("Location")]
     public Vector3 Location { get; set; }
 
-    [JsonProperty("UseLocation")]
+    [JsonPropertyName("UseLocation")]
     public bool UseLocation { get; set; }
 
-    [JsonProperty("Param1")]
+    [JsonPropertyName("Param1")]
     public uint Param1 { get; set; }
 
-    [JsonProperty("Param2")]
+    [JsonPropertyName("Param2")]
     public uint Param2 { get; set; }
 
-    [JsonProperty("Param3")]
+    [JsonPropertyName("Param3")]
     public uint Param3 { get; set; }
 
-    [JsonProperty("Param4")]
+    [JsonPropertyName("Param4")]
     public uint Param4 { get; set; }
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.GameCommandComplex;
 
     public override void Draw
@@ -138,7 +138,7 @@ public sealed class GameCommandComplexAction : ExecuteActionBase
     protected override int GetCoreHashCode() => HashCode.Combine((int)Command, Target, Location, UseLocation, Param1, Param2, Param3, Param4);
 
     private string GetCommandDisplayText() =>
-        Enum.IsDefined(typeof(ExecuteCommandComplexFlag), Command) ?
+        Enum.IsDefined(Command) ?
             Command.GetDescription() :
             $"未知命令 ({(uint)Command})";
 

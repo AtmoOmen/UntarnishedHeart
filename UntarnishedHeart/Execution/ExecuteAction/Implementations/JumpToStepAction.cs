@@ -1,17 +1,17 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("JumpToStep", ExecuteActionKind.JumpToStep)]
 public sealed class JumpToStepAction : ExecuteActionBase
 {
-    [JsonProperty("StepIndex")]
+    [JsonPropertyName("StepIndex")]
     public int StepIndex { get; set; }
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.JumpToStep;
 
     public override void Draw

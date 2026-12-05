@@ -1,5 +1,4 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.Condition.Legacy;
 using UntarnishedHeart.Internal.Configuration.Json;
@@ -12,19 +11,19 @@ internal sealed class ConditionV1ToV2Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 2;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
         var migrated = ConditionBase.MigrateLegacyV1ToV2
         (
-            ConditionJSONConverter.ReadEnum(jsonObject["DetectType"],     ConditionDetectType.Health),
-            ConditionJSONConverter.ReadEnum(jsonObject["ComparisonType"], ConditionComparisonType.LessThan),
-            ConditionJSONConverter.ReadEnum(jsonObject["TargetType"],     ConditionTargetType.Target),
-            ConditionJSONConverter.ReadFloat(jsonObject["Value"])
+            JsonNodeHelper.ReadEnum(jsonObject["DetectType"],     ConditionDetectType.Health),
+            JsonNodeHelper.ReadEnum(jsonObject["ComparisonType"], ConditionComparisonType.LessThan),
+            JsonNodeHelper.ReadEnum(jsonObject["TargetType"],     ConditionTargetType.Target),
+            JsonNodeHelper.ReadFloat(jsonObject["Value"])
         );
 
-        return ConditionJSONConverter.SerializeLegacyV2ToJObject(migrated, JsonSerializer.CreateDefault());
+        return ConditionJSONConverter.SerializeLegacyV2ToJSONObject(migrated);
     }
 }

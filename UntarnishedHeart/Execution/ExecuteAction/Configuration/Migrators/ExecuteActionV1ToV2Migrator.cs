@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Configuration.Migrators;
@@ -9,12 +9,12 @@ internal sealed class ExecuteActionV1ToV2Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 2;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = (JObject)jsonObject.DeepClone();
+        var migrated = (JsonObject)jsonObject.DeepClone();
         migrated.Remove("WaitForArrival");
         return migrated;
     }

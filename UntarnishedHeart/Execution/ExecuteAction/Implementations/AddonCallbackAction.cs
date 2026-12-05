@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Helpers;
@@ -6,16 +6,16 @@ using UntarnishedHeart.Execution.ExecuteAction.Models;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("AddonCallback", ExecuteActionKind.AddonCallback)]
 public sealed class AddonCallbackAction : ExecuteActionBase
 {
-    [JsonProperty("AddonName")]
+    [JsonPropertyName("AddonName")]
     public string AddonName { get; set; } = string.Empty;
 
-    [JsonProperty("Parameters")]
+    [JsonPropertyName("Parameters")]
     public List<AtkValueParameter> Parameters { get; set; } = [];
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.AddonCallback;
 
     public override void Draw
@@ -56,7 +56,7 @@ public sealed class AddonCallbackAction : ExecuteActionBase
             new AddonCallbackAction
             {
                 AddonName  = AddonName,
-                Parameters = Parameters.Select(static parameter => parameter.DeepCopy()).ToList()
+                Parameters = [.. Parameters.Select(static parameter => parameter.DeepCopy())]
             }
         );
 }

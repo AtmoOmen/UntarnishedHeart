@@ -1,162 +1,61 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction;
 using UntarnishedHeart.Execution.Preset.Configuration;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Preset;
 
 public sealed class PresetStepJsonConverter : JsonConverter<PresetStep>
 {
-    public override void WriteJson
+    public override PresetStep? Read
     (
-        JsonWriter     writer,
-        PresetStep?    value,
-        JsonSerializer serializer
+        ref Utf8JsonReader    reader,
+        Type                  typeToConvert,
+        JsonSerializerOptions options
     )
     {
-        if (value is null)
-        {
-            writer.WriteNull();
-            return;
-        }
-
-        SerializeToJObject(value, serializer).WriteTo(writer);
-    }
-
-    public override PresetStep? ReadJson
-    (
-        JsonReader     reader,
-        Type           objectType,
-        PresetStep?    existingValue,
-        bool           hasExistingValue,
-        JsonSerializer serializer
-    )
-    {
-        if (reader.TokenType == JsonToken.Null)
+        if (reader.TokenType != JsonTokenType.StartObject)
             return null;
 
-        var token = JToken.Load(reader);
-        if (token.Type != JTokenType.Object)
+        if (JsonNode.Parse(ref reader) is not JsonObject jsonObject)
             return null;
 
-        var jsonObject = PresetStepJSONMigrator.Instance.MigrateToLatest((JObject)token);
-        return DeserializeCurrent(jsonObject, serializer);
+        var migrated = PresetStepJSONMigrator.Instance.MigrateToLatest(jsonObject);
+        return DeserializeCurrent(migrated, options);
     }
 
-    internal static JObject SerializeToJObject
+    public override void Write
     (
-        PresetStep     value,
-        JsonSerializer serializer
+        Utf8JsonWriter        writer,
+        PresetStep            value,
+        JsonSerializerOptions options
+    ) =>
+        SerializeToJSONObject(value, options).WriteTo(writer);
+
+    internal static JsonObject SerializeToJSONObject
+    (
+        PresetStep            value,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             ["Version"] = PresetStepJSONMigrator.CurrentJSONVersion,
             ["Name"]    = value.Name,
             ["Remark"]  = value.Remark,
-            ["Actions"] = JToken.FromObject(value.Actions, serializer)
+            ["Actions"] = JsonSerializer.SerializeToNode(value.Actions, options)
         };
 
     internal static PresetStep DeserializeCurrent
     (
-        JObject        jsonObject,
-        JsonSerializer serializer
+        JsonObject            jsonObject,
+        JsonSerializerOptions options
     ) =>
         new()
         {
-            Name    = ReadString(jsonObject["Name"]),
-            Remark  = ReadString(jsonObject["Remark"]),
-            Actions = ReadObject(jsonObject["Actions"], serializer, new List<ExecuteActionBase>())
+            Name    = JsonNodeHelper.ReadString(jsonObject["Name"]),
+            Remark  = JsonNodeHelper.ReadString(jsonObject["Remark"]),
+            Actions = JsonNodeHelper.ReadObject(jsonObject["Actions"], options, new List<ExecuteActionBase>())
         };
-
-    internal static bool ReadBool
-    (
-        JToken? token,
-        bool    fallback = false
-    ) =>
-        token is null ?
-            fallback :
-            token.Type switch
-            {
-                JTokenType.Boolean                                                         => token.Value<bool>(),
-                JTokenType.Integer                                                         => token.Value<int>() != 0,
-                JTokenType.String when bool.TryParse(token.Value<string>(), out var value) => value,
-                _                                                                          => fallback
-            };
-
-    internal static int ReadInt
-    (
-        JToken? token,
-        int     fallback = 0
-    ) =>
-        token is null ?
-            fallback :
-            token.Type switch
-            {
-                JTokenType.Integer                                                        => token.Value<int>(),
-                JTokenType.Float                                                          => (int)token.Value<float>(),
-                JTokenType.String when int.TryParse(token.Value<string>(), out var value) => value,
-                _                                                                         => fallback
-            };
-
-    internal static uint ReadUInt
-    (
-        JToken? token,
-        uint    fallback = 0
-    ) => (uint)Math.Max(0, ReadInt(token, (int)fallback));
-
-    internal static string ReadString
-    (
-        JToken? token,
-        string  fallback = ""
-    ) =>
-        token?.Type == JTokenType.Null ?
-            fallback :
-            token?.Value<string>() ?? fallback;
-
-    internal static T ReadObject<T>
-    (
-        JToken?        token,
-        JsonSerializer serializer,
-        T              fallback
-    )
-    {
-        if (token is null)
-            return fallback;
-
-        return token.ToObject<T>(serializer) ?? fallback;
-    }
-
-    internal static TEnum ReadEnum<TEnum>
-    (
-        JToken? token,
-        TEnum   fallback
-    )
-        where TEnum : struct, Enum
-    {
-        if (token is null)
-            return fallback;
-
-        if (token.Type == JTokenType.Integer)
-        {
-            try
-            {
-                var raw            = token.Value<long>();
-                var enumType       = typeof(TEnum);
-                var underlyingType = Enum.GetUnderlyingType(enumType);
-                var converted      = Convert.ChangeType(raw, underlyingType);
-
-                if (Enum.IsDefined(enumType, converted))
-                    return (TEnum)Enum.ToObject(enumType, converted);
-            }
-            catch (Exception)
-            {
-                return fallback;
-            }
-        }
-
-        if (token.Type == JTokenType.String && Enum.TryParse<TEnum>(token.Value<string>(), true, out var value))
-            return value;
-
-        return fallback;
-    }
 }

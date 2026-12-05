@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Interop.Game.Lumina;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.Condition.Configuration;
@@ -7,13 +7,13 @@ using Item = Lumina.Excel.Sheets.Item;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("ItemCount", ConditionDetectType.ItemCount)]
 public sealed class ItemCountCondition : RouteValueConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.ItemCount;
 
-    [JsonProperty("ItemId")]
+    [JsonPropertyName("ItemId")]
     public uint ItemID { get; set; }
 
     protected override int GetCurrentValue

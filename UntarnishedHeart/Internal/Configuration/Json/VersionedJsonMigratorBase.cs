@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 
 namespace UntarnishedHeart.Internal.Configuration.Json;
 
@@ -14,14 +14,14 @@ internal abstract class VersionedJsonMigratorBase<T>
 
     protected abstract IReadOnlyDictionary<int, JsonObjectMigratorBase> Migrators { get; }
 
-    public JObject MigrateToLatest
+    public JsonObject MigrateToLatest
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
         ArgumentNullException.ThrowIfNull(jsonObject);
 
-        var current = (JObject)jsonObject.DeepClone();
+        var current = (JsonObject)jsonObject.DeepClone();
         var version = ReadVersion(current);
         if (version > CurrentVersion)
             throw new InvalidOperationException($"不支持的 {DisplayName} 版本: {version}");
@@ -42,28 +42,28 @@ internal abstract class VersionedJsonMigratorBase<T>
 
     private int ReadVersion
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var token = jsonObject[VersionPropertyName];
-        if (token is null)
+        if (!jsonObject.TryGetPropertyValue(VersionPropertyName, out var node) || node is null)
             return ResolveMissingVersion(jsonObject);
 
-        var version = token.Type switch
-        {
-            JTokenType.Integer                                                        => token.Value<int>(),
-            JTokenType.String when int.TryParse(token.Value<string>(), out var value) => value,
-            _                                                                         => throw new InvalidOperationException($"{DisplayName} 的版本字段无效")
-        };
+        if (node is not JsonValue value)
+            throw new InvalidOperationException($"{DisplayName} 的版本字段无效");
 
-        if (version < LegacyVersion)
-            throw new InvalidOperationException($"不支持的 {DisplayName} 版本: {version}");
+        var isValid = value.TryGetValue<int>(out var version) ||
+                      (value.TryGetValue<string>(out var text) && int.TryParse(text, out version));
 
-        return version;
+        if (!isValid)
+            throw new InvalidOperationException($"{DisplayName} 的版本字段无效");
+
+        return version < LegacyVersion ?
+                   throw new InvalidOperationException($"不支持的 {DisplayName} 版本: {version}") :
+                   version;
     }
 
     protected virtual int ResolveMissingVersion
     (
-        JObject jsonObject
+        JsonObject jsonObject
     ) => LegacyVersion;
 }

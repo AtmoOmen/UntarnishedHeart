@@ -1,5 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Execution.Condition.Legacy;
@@ -9,18 +10,17 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
-[JsonConverter(typeof(ConditionJSONConverter))]
 public abstract class ConditionBase : IEquatable<ConditionBase>
 {
     protected const float EQUALITY_TOLERANCE = 0.01f;
 
-    [JsonProperty("Name")]
+    [JsonPropertyName("Name")]
     public string Name { get; set; } = string.Empty;
 
-    [JsonProperty("Remark")]
+    [JsonPropertyName("Remark")]
     public string Remark { get; set; } = string.Empty;
 
+    [JsonIgnore]
     public abstract ConditionDetectType Kind { get; }
 
     public abstract bool Evaluate
@@ -62,6 +62,7 @@ public abstract class ConditionBase : IEquatable<ConditionBase>
         object? obj
     ) => Equals(obj as ConditionBase);
 
+    [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
     public override int GetHashCode() => HashCode.Combine((int)Kind, Name, Remark, GetCoreHashCode());
 
     protected abstract int GetCoreHashCode();

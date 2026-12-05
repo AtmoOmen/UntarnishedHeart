@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
-using Newtonsoft.Json;
+using System.Text.Json;
+using UntarnishedHeart.Internal.Configuration.Json;
 using PresetModel = UntarnishedHeart.Execution.Preset.Preset;
 
 namespace UntarnishedHeart.Execution.Route.Package;
@@ -21,17 +22,17 @@ internal static class UTHPackageIO
         var manifest = new UTHPackage
         {
             RouteFile   = RouteFileName,
-            PresetFiles = presets.Select(preset => $"{PresetDirectory}/{preset.ID}.json").ToList()
+            PresetFiles = [.. presets.Select(preset => $"{PresetDirectory}/{preset.ID}.json")]
         };
 
         using var stream  = new FileStream(filePath, FileMode.Create, FileAccess.Write);
         using var archive = new ZipArchive(stream, ZipArchiveMode.Create);
 
-        WriteEntry(archive, ManifestFileName, JsonConvert.SerializeObject(manifest, Formatting.Indented));
-        WriteEntry(archive, RouteFileName,    JsonConvert.SerializeObject(route,    Formatting.Indented));
+        WriteEntry(archive, ManifestFileName, JsonSerializer.Serialize(manifest, PluginJsonOptions.Indented));
+        WriteEntry(archive, RouteFileName,    JsonSerializer.Serialize(route,    PluginJsonOptions.Indented));
 
         foreach (var preset in presets)
-            WriteEntry(archive, $"{PresetDirectory}/{preset.ID}.json", JsonConvert.SerializeObject(preset, Formatting.Indented));
+            WriteEntry(archive, $"{PresetDirectory}/{preset.ID}.json", JsonSerializer.Serialize(preset, PluginJsonOptions.Indented));
     }
 
     public static UTHPackageContent Read
@@ -40,17 +41,17 @@ internal static class UTHPackageIO
     )
     {
         using var archive = ZipFile.OpenRead(filePath);
-        var manifest = JsonConvert.DeserializeObject<UTHPackage>(ReadEntry(archive, ManifestFileName)) ??
+        var manifest = JsonSerializer.Deserialize<UTHPackage>(ReadEntry(archive, ManifestFileName), PluginJsonOptions.Compact) ??
                        throw new InvalidOperationException("路线包清单无效");
 
-        var route = JsonConvert.DeserializeObject<Route>(ReadEntry(archive, manifest.RouteFile)) ??
+        var route = JsonSerializer.Deserialize<Route>(ReadEntry(archive, manifest.RouteFile), PluginJsonOptions.Compact) ??
                     throw new InvalidOperationException("路线包内容无效");
 
         var presets = new List<PresetModel>();
 
         foreach (var presetFile in manifest.PresetFiles)
         {
-            var preset = JsonConvert.DeserializeObject<PresetModel>(ReadEntry(archive, presetFile)) ??
+            var preset = JsonSerializer.Deserialize<PresetModel>(ReadEntry(archive, presetFile), PluginJsonOptions.Compact) ??
                          throw new InvalidOperationException($"路线包预设内容无效: {presetFile}");
             presets.Add(preset);
         }

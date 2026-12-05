@@ -1,10 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
-using Newtonsoft.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using OmenTools.Dalamud;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.Preset;
 using UntarnishedHeart.Execution.Route.Configuration;
 using UntarnishedHeart.Internal;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Route;
 
@@ -36,7 +38,7 @@ public sealed class Route : IEquatable<Route>
     {
         try
         {
-            var json = JsonConvert.SerializeObject(this, Formatting.Indented);
+            var json = JsonSerializer.Serialize(this, PluginJsonOptions.Indented);
             ImGui.SetClipboardText(json);
             NotifyHelper.Instance().Chat("路线已导出到剪贴板");
         }
@@ -55,7 +57,7 @@ public sealed class Route : IEquatable<Route>
             if (string.IsNullOrWhiteSpace(clipboardText))
                 return null;
 
-            var route = JsonConvert.DeserializeObject<Route>(clipboardText);
+            var route = JsonSerializer.Deserialize<Route>(clipboardText, PluginJsonOptions.Compact);
             if (route != null)
                 PresetReferenceBinder.BindUnboundReferences(route, PluginConfig.Instance().Presets);
 

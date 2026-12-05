@@ -1,56 +1,47 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Enums;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Condition.Configuration;
 
 public sealed class ConditionCollectionJSONConverter : JsonConverter<ConditionCollection>
 {
-    public override void WriteJson
+    public override ConditionCollection? Read
     (
-        JsonWriter           writer,
-        ConditionCollection? value,
-        JsonSerializer       serializer
+        ref Utf8JsonReader    reader,
+        Type                  typeToConvert,
+        JsonSerializerOptions options
     )
     {
-        if (value is null)
-        {
-            writer.WriteNull();
-            return;
-        }
-
-        SerializeToJObject(value, serializer).WriteTo(writer);
-    }
-
-    public override ConditionCollection? ReadJson
-    (
-        JsonReader           reader,
-        Type                 objectType,
-        ConditionCollection? existingValue,
-        bool                 hasExistingValue,
-        JsonSerializer       serializer
-    )
-    {
-        if (reader.TokenType == JsonToken.Null)
+        if (reader.TokenType != JsonTokenType.StartObject)
             return null;
 
-        var token = JToken.Load(reader);
-        if (token.Type != JTokenType.Object)
+        if (JsonNode.Parse(ref reader) is not JsonObject jsonObject)
             return null;
 
-        var jsonObject = ConditionCollectionJSONMigrator.Instance.MigrateToLatest((JObject)token);
-        return DeserializeCurrent(jsonObject, serializer);
+        var migrated = ConditionCollectionJSONMigrator.Instance.MigrateToLatest(jsonObject);
+        return DeserializeCurrent(migrated, options);
     }
 
-    internal static JObject SerializeToJObject
+    public override void Write
     (
-        ConditionCollection value,
-        JsonSerializer      serializer
+        Utf8JsonWriter        writer,
+        ConditionCollection   value,
+        JsonSerializerOptions options
+    ) =>
+        SerializeToJSONObject(value, options).WriteTo(writer);
+
+    internal static JsonObject SerializeToJSONObject
+    (
+        ConditionCollection   value,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             ["Version"]         = ConditionCollectionJSONMigrator.CurrentJSONVersion,
-            ["Conditions"]      = JToken.FromObject(value.Conditions, serializer),
+            ["Conditions"]      = JsonSerializer.SerializeToNode(value.Conditions, options),
             ["RelationType"]    = value.RelationType.ToString(),
             ["ExecuteType"]     = value.ExecuteType.ToString(),
             ["MinExecuteCount"] = value.MinExecuteCount,
@@ -61,17 +52,17 @@ public sealed class ConditionCollectionJSONConverter : JsonConverter<ConditionCo
 
     internal static ConditionCollection DeserializeCurrent
     (
-        JObject        jsonObject,
-        JsonSerializer serializer
+        JsonObject            jsonObject,
+        JsonSerializerOptions options
     ) =>
         new()
         {
-            Conditions      = ConditionJSONConverter.ReadObject(jsonObject["Conditions"], serializer, new List<ConditionBase>()),
-            RelationType    = ConditionJSONConverter.ReadEnum(jsonObject["RelationType"], ConditionRelationType.And),
-            ExecuteType     = ConditionJSONConverter.ReadEnum(jsonObject["ExecuteType"],  ConditionExecuteType.Wait),
-            MinExecuteCount = (int)ConditionJSONConverter.ReadUInt(jsonObject["MinExecuteCount"] ?? new JValue(1)),
-            MaxExecuteCount = ConditionJSONConverter.ReadInt(jsonObject["MaxExecuteCount"], 1),
-            IntervalMs      = ConditionJSONConverter.ReadInt(jsonObject["IntervalMs"]),
-            Negate          = ConditionJSONConverter.ReadBool(jsonObject["Negate"])
+            Conditions      = JsonNodeHelper.ReadObject(jsonObject["Conditions"], options, new List<ConditionBase>()),
+            RelationType    = JsonNodeHelper.ReadEnum(jsonObject["RelationType"], ConditionRelationType.And),
+            ExecuteType     = JsonNodeHelper.ReadEnum(jsonObject["ExecuteType"],  ConditionExecuteType.Wait),
+            MinExecuteCount = (int)JsonNodeHelper.ReadUInt(jsonObject["MinExecuteCount"], 1),
+            MaxExecuteCount = JsonNodeHelper.ReadInt(jsonObject["MaxExecuteCount"], 1),
+            IntervalMs      = JsonNodeHelper.ReadInt(jsonObject["IntervalMs"]),
+            Negate          = JsonNodeHelper.ReadBool(jsonObject["Negate"])
         };
 }

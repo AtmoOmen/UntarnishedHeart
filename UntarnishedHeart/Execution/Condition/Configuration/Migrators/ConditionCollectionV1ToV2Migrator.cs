@@ -1,4 +1,4 @@
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Internal.Configuration.Json;
 
@@ -10,16 +10,16 @@ internal sealed class ConditionCollectionV1ToV2Migrator : JsonObjectMigratorBase
 
     public override int ToVersion => 2;
 
-    public override JObject Migrate
+    public override JsonObject Migrate
     (
-        JObject jsonObject
+        JsonObject jsonObject
     )
     {
-        var migrated = (JObject)jsonObject.DeepClone();
+        var migrated = (JsonObject)jsonObject.DeepClone();
 
-        var executeTypeText = migrated["ExecuteType"]?.Value<string>();
+        var executeTypeText = JsonNodeHelper.ReadString(migrated["ExecuteType"]);
         if (string.Equals(executeTypeText, "Pass", StringComparison.OrdinalIgnoreCase))
-            migrated["ExecuteType"] = ConditionExecuteType.Skip.ToString();
+            migrated["ExecuteType"] = nameof(ConditionExecuteType.Skip);
 
         migrated["MinExecuteCount"] ??= 1;
         migrated["MaxExecuteCount"] ??= executeTypeText is "Repeat" ?
@@ -27,9 +27,7 @@ internal sealed class ConditionCollectionV1ToV2Migrator : JsonObjectMigratorBase
                                             1;
 
         if (migrated["IntervalMs"] is null && migrated["TimeValue"] is { } timeValue)
-            migrated["IntervalMs"] = timeValue.Type == JTokenType.Float ?
-                                         (int)timeValue.Value<float>() :
-                                         timeValue.Value<int>();
+            migrated["IntervalMs"] = JsonNodeHelper.ReadInt(timeValue);
 
         migrated.Remove("TimeValue");
         return migrated;

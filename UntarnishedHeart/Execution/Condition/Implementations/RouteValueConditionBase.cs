@@ -1,16 +1,15 @@
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 public abstract class RouteValueConditionBase : ConditionBase
 {
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public NumericComparisonType ComparisonType { get; set; } = NumericComparisonType.EqualTo;
 
-    [JsonProperty("ExpectedValue")]
+    [JsonPropertyName("ExpectedValue")]
     public int ExpectedValue { get; set; }
 
     public override bool Evaluate

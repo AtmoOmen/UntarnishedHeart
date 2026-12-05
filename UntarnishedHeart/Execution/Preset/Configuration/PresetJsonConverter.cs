@@ -1,50 +1,41 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using UntarnishedHeart.Internal.Configuration.Json;
 
 namespace UntarnishedHeart.Execution.Preset.Configuration;
 
 public sealed class PresetJsonConverter : JsonConverter<Preset>
 {
-    public override void WriteJson
+    public override Preset? Read
     (
-        JsonWriter     writer,
-        Preset?        value,
-        JsonSerializer serializer
+        ref Utf8JsonReader    reader,
+        Type                  typeToConvert,
+        JsonSerializerOptions options
     )
     {
-        if (value is null)
-        {
-            writer.WriteNull();
-            return;
-        }
-
-        SerializeToJObject(value, serializer).WriteTo(writer);
-    }
-
-    public override Preset? ReadJson
-    (
-        JsonReader     reader,
-        Type           objectType,
-        Preset?        existingValue,
-        bool           hasExistingValue,
-        JsonSerializer serializer
-    )
-    {
-        if (reader.TokenType == JsonToken.Null)
+        if (reader.TokenType != JsonTokenType.StartObject)
             return null;
 
-        var token = JToken.Load(reader);
-        if (token.Type != JTokenType.Object)
+        if (JsonNode.Parse(ref reader) is not JsonObject jsonObject)
             return null;
 
-        var jsonObject = PresetJSONMigrator.Instance.MigrateToLatest((JObject)token);
-        return DeserializeCurrent(jsonObject, serializer);
+        var migrated = PresetJSONMigrator.Instance.MigrateToLatest(jsonObject);
+        return DeserializeCurrent(migrated, options);
     }
 
-    internal static JObject SerializeToJObject
+    public override void Write
     (
-        Preset         value,
-        JsonSerializer serializer
+        Utf8JsonWriter        writer,
+        Preset                value,
+        JsonSerializerOptions options
+    ) =>
+        SerializeToJSONObject(value, options).WriteTo(writer);
+
+    internal static JsonObject SerializeToJSONObject
+    (
+        Preset                value,
+        JsonSerializerOptions options
     ) =>
         new()
         {
@@ -53,25 +44,25 @@ public sealed class PresetJsonConverter : JsonConverter<Preset>
             ["Name"]              = value.Name,
             ["Remark"]            = value.Remark,
             ["Zone"]              = value.Zone,
-            ["Steps"]             = JToken.FromObject(value.Steps, serializer),
+            ["Steps"]             = JsonSerializer.SerializeToNode(value.Steps, options),
             ["AutoOpenTreasures"] = value.AutoOpenTreasures,
             ["DutyDelay"]         = value.DutyDelay
         };
 
     internal static Preset DeserializeCurrent
     (
-        JObject        jsonObject,
-        JsonSerializer serializer
+        JsonObject            jsonObject,
+        JsonSerializerOptions options
     ) =>
         new()
         {
             Version           = PresetJSONMigrator.CurrentJSONVersion,
-            ID                = PresetStepJsonConverter.ReadString(jsonObject["ID"]),
-            Name              = PresetStepJsonConverter.ReadString(jsonObject["Name"]),
-            Remark            = PresetStepJsonConverter.ReadString(jsonObject["Remark"]),
-            Zone              = (ushort)Math.Max(0, PresetStepJsonConverter.ReadInt(jsonObject["Zone"])),
-            Steps             = PresetStepJsonConverter.ReadObject(jsonObject["Steps"], serializer, new List<PresetStep>()),
-            AutoOpenTreasures = PresetStepJsonConverter.ReadBool(jsonObject["AutoOpenTreasures"]),
-            DutyDelay         = PresetStepJsonConverter.ReadInt(jsonObject["DutyDelay"], 500)
+            ID                = JsonNodeHelper.ReadString(jsonObject["ID"]),
+            Name              = JsonNodeHelper.ReadString(jsonObject["Name"]),
+            Remark            = JsonNodeHelper.ReadString(jsonObject["Remark"]),
+            Zone              = (ushort)Math.Max(0, JsonNodeHelper.ReadInt(jsonObject["Zone"])),
+            Steps             = JsonNodeHelper.ReadObject(jsonObject["Steps"], options, new List<PresetStep>()),
+            AutoOpenTreasures = JsonNodeHelper.ReadBool(jsonObject["AutoOpenTreasures"]),
+            DutyDelay         = JsonNodeHelper.ReadInt(jsonObject["DutyDelay"], 500)
         };
 }

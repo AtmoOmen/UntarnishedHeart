@@ -1,5 +1,5 @@
 using System.Numerics;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Helpers;
@@ -8,22 +8,22 @@ using UntarnishedHeart.Execution.Preset.Helpers;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("UseAction", ExecuteActionKind.UseAction)]
 public sealed class UseActionExecuteAction : ExecuteActionBase
 {
-    [JsonProperty("Action")]
+    [JsonPropertyName("Action")]
     public ActionReference Action { get; set; } = new();
 
-    [JsonProperty("TargetSelector")]
+    [JsonPropertyName("TargetSelector")]
     public TargetSelector TargetSelector { get; set; } = new();
 
-    [JsonProperty("Location")]
+    [JsonPropertyName("Location")]
     public Vector3 Location { get; set; }
 
-    [JsonProperty("UseLocation")]
+    [JsonPropertyName("UseLocation")]
     public bool UseLocation { get; set; }
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.UseAction;
 
     public override void Draw

@@ -1,22 +1,22 @@
 using System.Collections.Frozen;
 using Dalamud.Game.ClientState.Conditions;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
 using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.Condition;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ConditionJsonType("GameCondition", ConditionDetectType.GameCondition)]
 public sealed class GameConditionStateCondition : ConditionBase
 {
+    [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.GameCondition;
 
-    [JsonProperty("Flag")]
+    [JsonPropertyName("Flag")]
     public ConditionFlag Flag { get; set; } = ConditionFlag.InCombat;
 
-    [JsonProperty("ComparisonType")]
+    [JsonPropertyName("ComparisonType")]
     public PresenceComparisonType ComparisonType { get; set; } = PresenceComparisonType.NotHas;
 
     public override bool Evaluate

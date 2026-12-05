@@ -1,5 +1,5 @@
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
-using Newtonsoft.Json;
+using System.Text.Json.Serialization;
 using UntarnishedHeart.Execution.ExecuteAction.Configuration;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Helpers;
@@ -8,19 +8,19 @@ using UntarnishedHeart.Windows;
 
 namespace UntarnishedHeart.Execution.ExecuteAction.Implementations;
 
-[JsonObject(MemberSerialization.OptIn)]
 [ExecuteActionJsonType("AgentReceiveEvent", ExecuteActionKind.AgentReceiveEvent)]
 public sealed class AgentReceiveEventAction : ExecuteActionBase
 {
-    [JsonProperty("AgentID")]
+    [JsonPropertyName("AgentID")]
     public AgentId AgentID { get; set; }
 
-    [JsonProperty("EventKind")]
+    [JsonPropertyName("EventKind")]
     public uint EventKind { get; set; }
 
-    [JsonProperty("Parameters")]
+    [JsonPropertyName("Parameters")]
     public List<AtkValueParameter> Parameters { get; set; } = [];
 
+    [JsonIgnore]
     public override ExecuteActionKind Kind => ExecuteActionKind.AgentReceiveEvent;
 
     public override void Draw
@@ -85,7 +85,7 @@ public sealed class AgentReceiveEventAction : ExecuteActionBase
             {
                 AgentID    = AgentID,
                 EventKind  = EventKind,
-                Parameters = Parameters.Select(static parameter => parameter.DeepCopy()).ToList()
+                Parameters = [.. Parameters.Select(static parameter => parameter.DeepCopy())]
             }
         );
 }

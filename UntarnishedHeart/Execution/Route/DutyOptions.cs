@@ -1,27 +1,26 @@
-using Newtonsoft.Json;
-using OmenTools.Interop.Game.Helpers;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using OmenTools.Interop.Game.Models;
 using UntarnishedHeart.Execution.Enums;
 using UntarnishedHeart.Execution.Preset;
 
 namespace UntarnishedHeart.Execution.Route;
 
-[JsonObject(MemberSerialization.OptIn)]
 public sealed class DutyOptions : IEquatable<DutyOptions>
 {
-    [JsonProperty("LeaderMode")]
+    [JsonPropertyName("LeaderMode")]
     public bool LeaderMode { get; set; }
 
-    [JsonProperty("AutoRecommendGear")]
+    [JsonPropertyName("AutoRecommendGear")]
     public bool AutoRecommendGear { get; set; }
 
-    [JsonProperty("RunTimes")]
+    [JsonPropertyName("RunTimes")]
     public int RunTimes { get; set; } = 1;
 
-    [JsonProperty("ContentEntryType")]
+    [JsonPropertyName("ContentEntryType")]
     public ContentEntryType ContentEntryType { get; set; } = ContentEntryType.Normal;
 
-    [JsonProperty("ContentsFinderOption")]
+    [JsonPropertyName("ContentsFinderOption")]
     public ContentsFinderOption ContentsFinderOption { get; set; } = ContentsFinderOption.Get();
 
     internal PresetExecutorRunOptions ToRunOptions() =>
@@ -47,6 +46,7 @@ public sealed class DutyOptions : IEquatable<DutyOptions>
         object? obj
     ) => Equals(obj as DutyOptions);
 
+    [SuppressMessage("ReSharper", "NonReadonlyMemberInGetHashCode")]
     public override int GetHashCode() => HashCode.Combine(LeaderMode, AutoRecommendGear, RunTimes, ContentEntryType, ContentsFinderOption);
 
     public static DutyOptions Copy
