@@ -1,5 +1,6 @@
 using Lumina.Excel.Sheets;
 using System.Text.Json.Serialization;
+using OmenTools.ImGuiOm.Widgets.Combos;
 using OmenTools.Interop.Game.Lumina;
 using UntarnishedHeart.Execution.Condition.Configuration;
 using UntarnishedHeart.Execution.Condition.Enums;
@@ -10,6 +11,10 @@ namespace UntarnishedHeart.Execution.Condition;
 [ConditionJsonType("Status", ConditionDetectType.Status)]
 public sealed class StatusCondition : ConditionBase
 {
+    private readonly string statusComboID = $"Status_{Guid.NewGuid():N}";
+
+    private StatusSelectCombo? statusCombo;
+
     [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.Status;
 
@@ -99,6 +104,12 @@ public sealed class StatusCondition : ConditionBase
                 targetTypeCandidates
             );
         }
+
+        DrawLabel("状态", KnownColor.LightSkyBlue.ToVector4());
+        statusCombo            ??= new(statusComboID);
+        statusCombo.SelectedID =   StatusID;
+        if (statusCombo.DrawRadio())
+            StatusID = statusCombo.SelectedID;
 
         DrawLabel("状态 ID", KnownColor.LightSkyBlue.ToVector4());
         var statusID = StatusID;

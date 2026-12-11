@@ -23,7 +23,6 @@ internal sealed class MovementController : IDisposable
     {
         Cancel();
 
-        movementCancellationSource?.Dispose();
         movementCancellationSource = null;
         movementTask               = null;
     }
@@ -94,6 +93,7 @@ internal sealed class MovementController : IDisposable
         Cancel();
 
         var movementCts = CancellationTokenSource.CreateLinkedTokenSource(parentToken);
+        var token       = movementCts.Token;
         movementCancellationSource = movementCts;
 
         movementTask = DService.Instance().Framework.Run
@@ -102,10 +102,11 @@ internal sealed class MovementController : IDisposable
             {
                 try
                 {
-                    await workFactory(movementCts.Token);
+                    await workFactory(token);
                 }
-                catch (OperationCanceledException) when (movementCts.IsCancellationRequested)
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
+                    // ignored
                 }
                 catch (Exception ex)
                 {
@@ -122,7 +123,7 @@ internal sealed class MovementController : IDisposable
                     movementCts.Dispose();
                 }
             },
-            movementCts.Token
+            CancellationToken.None
         );
     }
 

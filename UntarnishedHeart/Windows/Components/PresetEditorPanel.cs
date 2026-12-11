@@ -163,7 +163,7 @@ internal static class PresetEditorPanel
         public StepTreeEditorState   TreeState   { get; } = new();
         public StepEditorSharedState SharedState { get; } = new();
 
-        public ContentSelectCombo ContentCombo { get; } = new(preset.ToString())
+        public ContentSelectCombo ContentCombo { get; } = new($"PresetContent_{preset.ID}")
         {
             SelectedID = GetContentFinderConditionID(preset.Zone)
         };

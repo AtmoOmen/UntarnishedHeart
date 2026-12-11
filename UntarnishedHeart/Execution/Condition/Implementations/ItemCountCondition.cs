@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using OmenTools.ImGuiOm.Widgets.Combos;
 using OmenTools.Interop.Game.Lumina;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.Condition.Configuration;
@@ -10,6 +11,10 @@ namespace UntarnishedHeart.Execution.Condition;
 [ConditionJsonType("ItemCount", ConditionDetectType.ItemCount)]
 public sealed class ItemCountCondition : RouteValueConditionBase
 {
+    private readonly string itemComboID = $"ItemCount_{Guid.NewGuid():N}";
+
+    private ItemSelectCombo? itemCombo;
+
     [JsonIgnore]
     public override ConditionDetectType Kind => ConditionDetectType.ItemCount;
 
@@ -40,6 +45,12 @@ public sealed class ItemCountCondition : RouteValueConditionBase
 
     protected override void DrawExtraFields()
     {
+        DrawLabel("物品", KnownColor.LightSkyBlue.ToVector4());
+        itemCombo            ??= new(itemComboID);
+        itemCombo.SelectedID =   ItemID;
+        if (itemCombo.DrawRadio())
+            ItemID = itemCombo.SelectedID;
+
         DrawLabel("物品 ID", KnownColor.LightSkyBlue.ToVector4());
         var itemID = ItemID;
         if (ImGui.InputUInt("###ItemIdInput", ref itemID))

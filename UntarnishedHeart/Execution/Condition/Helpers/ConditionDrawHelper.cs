@@ -1,5 +1,7 @@
+using System.Runtime.CompilerServices;
 using Dalamud.Game.ClientState.Objects.Enums;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using OmenTools.ImGuiOm.Widgets.Combos;
 using OmenTools.Interop.Game.Lumina;
 using UntarnishedHeart.Execution.Models;
 using UntarnishedHeart.Execution.Preset.Enums;
@@ -11,6 +13,8 @@ namespace UntarnishedHeart.Execution.Condition.Helpers;
 
 internal static class ConditionDrawHelper
 {
+    private static readonly ConditionalWeakTable<ActionReference, ActionSelectCombo> ActionCombos = [];
+
     public static void DrawActionReference
     (
         ActionReference reference
@@ -35,6 +39,15 @@ internal static class ConditionDrawHelper
                 value => reference.ActionType = value,
                 actionTypeCandidates
             );
+        }
+
+        if (reference.ActionType == ActionType.Action)
+        {
+            ConditionBase.DrawLabel("技能", KnownColor.LightSkyBlue.ToVector4());
+            var actionCombo = ActionCombos.GetValue(reference, static _ => new ActionSelectCombo($"ActionSelect_{Guid.NewGuid():N}"));
+            actionCombo.SelectedID = reference.ActionID;
+            if (actionCombo.DrawRadio())
+                reference.ActionID = actionCombo.SelectedID;
         }
 
         ConditionBase.DrawLabel("技能 ID", KnownColor.LightSkyBlue.ToVector4());

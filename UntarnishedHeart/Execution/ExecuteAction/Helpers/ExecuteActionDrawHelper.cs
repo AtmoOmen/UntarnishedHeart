@@ -1,6 +1,8 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Dalamud.Game.ClientState.Objects.Enums;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using OmenTools.ImGuiOm.Widgets.Combos;
 using OmenTools.OmenService;
 using UntarnishedHeart.Execution.ExecuteAction.Enums;
 using UntarnishedHeart.Execution.ExecuteAction.Models;
@@ -13,6 +15,8 @@ namespace UntarnishedHeart.Execution.ExecuteAction.Helpers;
 
 internal static class ExecuteActionDrawHelper
 {
+    private static readonly ConditionalWeakTable<ActionReference, ActionSelectCombo> ActionCombos = [];
+
     public static void DrawActionReference
     (
         ActionReference reference,
@@ -38,6 +42,15 @@ internal static class ExecuteActionDrawHelper
                 value => reference.ActionType = value,
                 actionTypeCandidates
             );
+        }
+
+        if (reference.ActionType == ActionType.Action)
+        {
+            var actionCombo = ActionCombos.GetValue(reference, static _ => new ActionSelectCombo($"ActionSelect_{Guid.NewGuid():N}"));
+            actionCombo.SelectedID = reference.ActionID;
+            ImGui.SetNextItemWidth(240f * GlobalUIScale);
+            if (actionCombo.DrawRadio())
+                reference.ActionID = actionCombo.SelectedID;
         }
 
         var actionID = reference.ActionID;

@@ -11,6 +11,8 @@ public sealed class SwitchClassJobAction : ExecuteActionBase
 {
     private readonly string jobComboID = $"SwitchClassJob_{Guid.NewGuid():N}";
 
+    private JobSelectCombo? jobCombo;
+
     [JsonPropertyName("Mode")]
     public SwitchClassJobMode Mode { get; set; } = SwitchClassJobMode.ByClassJob;
 
@@ -53,9 +55,11 @@ public sealed class SwitchClassJobAction : ExecuteActionBase
         {
             case SwitchClassJobMode.ByClassJob:
             {
-                var combo = new JobSelectCombo(jobComboID) { SelectedID = JobID };
-                if (combo.DrawRadio())
-                    JobID = combo.SelectedID;
+                jobCombo            ??= new(jobComboID);
+                jobCombo.SelectedID =   JobID;
+                ImGui.SetNextItemWidth(240f * GlobalUIScale);
+                if (jobCombo.DrawRadio())
+                    JobID = jobCombo.SelectedID;
                 break;
             }
 

@@ -11,6 +11,8 @@ public sealed class CurrentClassJobCondition : ConditionBase
 {
     private readonly string jobComboID = $"CurrentClassJob_{Guid.NewGuid():N}";
 
+    private JobSelectCombo? jobCombo;
+
     [JsonPropertyName("JobId")]
     public uint JobID { get; set; }
 
@@ -38,8 +40,9 @@ public sealed class CurrentClassJobCondition : ConditionBase
     protected override void DrawBody()
     {
         DrawLabel("职业", KnownColor.LightSkyBlue.ToVector4());
-        var combo = new JobSelectCombo(jobComboID) { SelectedID = JobID };
-        if (combo.DrawRadio())
-            JobID = combo.SelectedID;
+        jobCombo            ??= new(jobComboID);
+        jobCombo.SelectedID =   JobID;
+        if (jobCombo.DrawRadio())
+            JobID = jobCombo.SelectedID;
     }
 }
